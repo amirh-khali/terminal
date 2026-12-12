@@ -4,9 +4,12 @@ import { history } from "../stores/history";
 import { theme } from "../stores/theme";
 import { CalcError, evaluate } from "./calc";
 import { convert, listSupportedUnits } from "./convert";
+import { git } from "./git";
 import { todoManager } from "./todo";
 
 const hostname = window.location.hostname;
+
+export const htmlCommands = ["git"];
 
 export const commands: Record<string, (args: string[]) => Promise<string> | string> = {
   help: () => {
@@ -15,6 +18,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
       Productivity: ["todo", "weather"],
       Math: ["calc", "convert"],
       Customization: ["theme", "banner"],
+      Career: ["git"],
       Network: ["curl", "hostname", "whoami"],
       Contact: ["email", "repo", "donate"],
       Fun: ["echo", "sudo", "vi", "vim", "emacs"],
@@ -120,6 +124,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
 
     return weather.text();
   },
+  git,
   exit: () => {
     return "Please close the tab to exit.";
   },
