@@ -388,7 +388,8 @@ export const startTrex = (
   };
 
   const loop = (now: number) => {
-    const f = Math.min(now - last, 50) / (1000 / 60);
+    // rAF timestamps can be older than the performance.now() taken at start
+    const f = Math.max(0, Math.min(now - last, 50)) / (1000 / 60);
     last = now;
     update(f);
     draw();
