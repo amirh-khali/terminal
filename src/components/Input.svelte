@@ -59,7 +59,7 @@
     if (commandFunction) {
       const output = await commandFunction(args);
 
-      if (commandName !== 'clear') {
+      if (commandName !== 'clear' && commandName !== 'cls') {
         $history = [
           ...$history,
           { command: line, outputs: [output], html: htmlCommands.includes(commandName) }
@@ -107,6 +107,11 @@
       if (autoCompleteCommand) {
         command = autoCompleteCommand;
       }
+    } else if (event.ctrlKey && event.key === 'c' && input.selectionStart === input.selectionEnd) {
+      event.preventDefault();
+
+      command = '';
+      historyIndex = -1;
     } else if (event.ctrlKey && event.key === 'l') {
       event.preventDefault();
 

@@ -69,16 +69,16 @@ describe('History', () => {
   it('should render multiple outputs for a single command', () => {
     const mockHistory: Command[] = [
       {
-        command: 'todo ls',
-        outputs: ['○ [1] Buy milk', '○ [2] Buy bread'],
+        command: 'trex',
+        outputs: ['Starting trex...', 'Game Over! Score: 3 | HI: 3'],
       },
     ];
     history.set(mockHistory);
 
     render(History);
-    expect(screen.getByText('todo ls')).toBeInTheDocument();
-    expect(screen.getByText('○ [1] Buy milk')).toBeInTheDocument();
-    expect(screen.getByText('○ [2] Buy bread')).toBeInTheDocument();
+    expect(screen.getByText('trex')).toBeInTheDocument();
+    expect(screen.getByText('Starting trex...')).toBeInTheDocument();
+    expect(screen.getByText('Game Over! Score: 3 | HI: 3')).toBeInTheDocument();
   });
 
   it('should render html outputs as markup and escape plain ones', () => {

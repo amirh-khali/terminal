@@ -4,7 +4,8 @@ A terminal style website that shows my projects, resume, contact infos and conta
 Built on [m4tt72/terminal](https://github.com/m4tt72/terminal) (Svelte 4, TypeScript, Vite, Tailwind CSS).
 Want your own? See [Fork it and make it yours](#fork-it-and-make-it-yours).
 
-![screenshot](/docs/screenshot.png)
+![screenshot](/docs/screenshot.jpg)
+![trex-screenshot](/docs/trex-screenshot.png)
 
 ## Quick Start
 

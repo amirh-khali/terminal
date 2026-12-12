@@ -120,6 +120,25 @@ describe('Input', () => {
     expect(currentHistory).toHaveLength(0);
   });
 
+  it('should cancel the typed command on Ctrl+C', async () => {
+    render(Input);
+    const input = screen.getByLabelText('Command input') as HTMLInputElement;
+    await userEvent.type(input, 'ech');
+    await fireEvent.keyDown(input, { key: 'c', ctrlKey: true });
+
+    expect(input.value).toBe('');
+  });
+
+  it('should not record cls in history', async () => {
+    history.set([{ command: 'test', outputs: ['output'] }]);
+    render(Input);
+    const input = screen.getByLabelText('Command input') as HTMLInputElement;
+    await userEvent.type(input, 'cls');
+    await fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(get(history)).toHaveLength(0);
+  });
+
   it('should focus on click anywhere in window', async () => {
     render(Input);
     const input = screen.getByLabelText('Command input') as HTMLInputElement;

@@ -62,9 +62,10 @@ test.describe('Math Commands', () => {
     await expect(page.locator('main')).toContainText('Usage: convert');
   });
 
-  test('help lists Math category', async ({ page }) => {
+  test('help lists calc and convert', async ({ page }) => {
     await page.locator('#command-input').fill('help');
     await page.keyboard.press('Enter');
-    await expect(page.locator('main')).toContainText('Math:');
+    await expect(page.locator('main')).toContainText('calc      - evaluate a math expression');
+    await expect(page.locator('main')).toContainText('convert   - convert between units');
   });
 });

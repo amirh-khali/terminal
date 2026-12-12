@@ -11,10 +11,7 @@ import { neofetch } from "./neofetch";
 import { git } from "./git";
 import { getResume } from "./resume";
 import { openMatrix } from "./matrix";
-import { todoManager } from "./todo";
 import { openTrex } from "./trex";
-
-const hostname = window.location.hostname;
 
 export const htmlCommands = ["neofetch", "projects", "git"];
 
@@ -25,44 +22,45 @@ const openUrl = (url: string, name: string) => {
 };
 
 export const commands: Record<string, (args: string[]) => Promise<string> | string> = {
-  help: () => {
-    const categories = {
-      System: ["help", "clear", "date", "exit", "neofetch", "fuck"],
-      Productivity: ["todo", "weather"],
-      Math: ["calc", "convert"],
-      Customization: ["theme", "banner"],
-      Career: ["git", "uptime"],
-      Network: ["curl", "hostname", "whoami"],
-      "About me": ["resume", "projects", "repo", "home"],
-      Contact: ["email", "github", "linkedin", "telegram", "instagram"],
-      Fun: ["echo", "cowsay", "sudo", "vi", "vim", "emacs", "matrix", "trex"],
-    };
+  help: () => `Available commands:
 
-    let output = "Available commands:\n\n";
+  cowsay    - configurable speaking cow
+  date      - print or set the system date and time
+  echo      - display a line of text
+  emacs     - GNU project Emacs editor
+  email     - you know what email is ;)
+  fuck      - fix your last mistyped command
+  neofetch  - a fast, highly customizable system info script
+  matrix    - follow the white rabbit
+  vim       - vi IMproved, a programmer's text editor
+  uptime    - how long I've been shipping code
+  weather   - command-line tool to obtain weather conditions and forecasts
+  whoami    - print effective userid
+  projects  - list of my public projects on GitHub
+  repo      - the repository of this beauty :D
+  resume    - my CV in pdf
+  git       - browse my career as a git repository
+  calc      - evaluate a math expression
+  convert   - convert between units
 
-    for (const [category, cmds] of Object.entries(categories)) {
-      output += `${category}:\n`;
-      output += cmds.map((cmd) => `  ${cmd}`).join("\n");
-      output += "\n\n";
-    }
+  home      - back to the home page
 
-    output +=
-      'Type "[command] help" or "[command]" without args for more info.';
+  theme [arg] - use wide range of themes
+  trex        - play t-rex without disconnection :D
 
-    return output;
-  },
-  hostname: () => hostname,
+  github,
+  instagram,
+  linkedin,
+  telegram  - My personal pages on these social networks
+
+  [tab]     trigger completion
+  [ctrl+l]  clear terminal
+  [ctrl+c]  cancel command`,
   whoami: () => "guest",
   date: () => new Date().toLocaleString(),
-  vi: () => `why use vi? try 'emacs'`,
   vim: () => `why use vim? try 'emacs'`,
   emacs: () => `why use emacs? try 'vim'`,
   echo: (args: string[]) => args.join(" "),
-  sudo: (args: string[]) => {
-    window.open("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
-
-    return `Permission denied: unable to run the command '${args[0]}' as root.`;
-  },
   theme: (args: string[]) => {
     const usage = `Usage: theme [args].
     [args]:
@@ -80,7 +78,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
     switch (args[0]) {
       case "ls": {
         let result = themes.map((t) => t.name.toLowerCase()).join(", ");
-        result += `You can preview all these themes here: ${packageJson.repository.url}/tree/master/docs/themes`;
+        result += `\n\nYou can preview all these themes here: ${packageJson.repository.url}/tree/master/docs/themes`;
 
         return result;
       }
@@ -117,6 +115,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
 
     return "";
   },
+  cls: () => commands.clear([]),
   email: () => {
     window.open(`mailto:${packageJson.author.email}`);
 
@@ -219,25 +218,6 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
 
     return "Starting trex... (Esc, × or click outside to close)";
   },
-  exit: () => {
-    return "Please close the tab to exit.";
-  },
-  curl: async (args: string[]) => {
-    if (args.length === 0) {
-      return "curl: no URL provided";
-    }
-
-    const url = args[0];
-
-    try {
-      const response = await fetch(url);
-      const data = await response.text();
-
-      return data;
-    } catch (error) {
-      return `curl: could not fetch URL ${url}. Details: ${error}`;
-    }
-  },
   banner: () => `
 ██╗  ██╗██╗██╗██╗
 ██║  ██║██║██║██║
@@ -254,78 +234,6 @@ Nice to meet you!
 - How to work with this terminal?
 Type 'help' to see list of available commands.
 `,
-  todo: (args: string[]) => {
-    const usage = `Usage: todo [command] [args]
-
-Commands:
-  add <text>     Add a new todo
-  ls [filter]    List todos (filter: all, completed, pending)
-  done <id>      Mark todo as completed
-  rm <id>        Remove a todo
-  clear [completed]  Clear todos (add 'completed' to clear only completed)
-  stats          Show todo statistics
-
-Examples:
-  todo add Buy groceries
-  todo ls
-  todo ls pending
-  todo done 1
-  todo rm 2
-  todo clear completed`;
-
-    if (args.length === 0) {
-      return usage;
-    }
-
-    const [subCommand, ...subArgs] = args;
-
-    switch (subCommand) {
-      case "add":
-        if (subArgs.length === 0) {
-          return "Error: Please provide todo text. Example: todo add Buy milk";
-        }
-        return todoManager.add(subArgs.join(" "));
-
-      case "ls":
-      case "list":
-        const filter = subArgs[0] as
-          | "all"
-          | "completed"
-          | "pending"
-          | undefined;
-        if (filter && !["all", "completed", "pending"].includes(filter)) {
-          return "Error: Invalid filter. Use: all, completed, or pending";
-        }
-        return todoManager.list(filter);
-
-      case "done":
-      case "complete":
-        const completeId = parseInt(subArgs[0]);
-        if (isNaN(completeId)) {
-          return "Error: Please provide a valid todo ID number";
-        }
-        return todoManager.complete(completeId);
-
-      case "rm":
-      case "remove":
-      case "delete":
-        const removeId = parseInt(subArgs[0]);
-        if (isNaN(removeId)) {
-          return "Error: Please provide a valid todo ID number";
-        }
-        return todoManager.remove(removeId);
-
-      case "clear":
-        const onlyCompleted = subArgs[0] === "completed";
-        return todoManager.clear(onlyCompleted);
-
-      case "stats":
-        return todoManager.stats();
-
-      default:
-        return `Unknown todo command: ${subCommand}\n\n${usage}`;
-    }
-  },
   calc: (args: string[]) => {
     const usage = `Usage: calc <expression>
 

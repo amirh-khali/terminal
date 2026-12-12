@@ -19,8 +19,8 @@ test.describe('Basic Commands', () => {
     await page.keyboard.press('Enter');
 
     await expect(page.locator('main')).toContainText('Available commands:');
-    await expect(page.locator('main')).toContainText('System:');
-    await expect(page.locator('main')).toContainText('Productivity:');
+    await expect(page.locator('main')).toContainText('cowsay    - configurable speaking cow');
+    await expect(page.locator('main')).toContainText('[tab]     trigger completion');
   });
 
   test('should echo text', async ({ page }) => {
@@ -36,13 +36,6 @@ test.describe('Basic Commands', () => {
 
     const output = await page.locator('main').textContent();
     expect(output).toMatch(/\d{1,2}\/\d{1,2}\/\d{4}/);
-  });
-
-  test('should show hostname', async ({ page }) => {
-    await page.locator('#command-input').fill('hostname');
-    await page.keyboard.press('Enter');
-
-    await expect(page.locator('main')).toContainText('localhost');
   });
 
   test('should show whoami output', async ({ page }) => {
@@ -65,13 +58,6 @@ test.describe('Basic Commands', () => {
     expect(output).not.toContain('test');
   });
 
-  test('should show vi suggestion', async ({ page }) => {
-    await page.locator('#command-input').fill('vi');
-    await page.keyboard.press('Enter');
-
-    await expect(page.locator('main')).toContainText('why use vi? try \'emacs\'');
-  });
-
   test('should show vim suggestion', async ({ page }) => {
     await page.locator('#command-input').fill('vim');
     await page.keyboard.press('Enter');
@@ -84,13 +70,6 @@ test.describe('Basic Commands', () => {
     await page.keyboard.press('Enter');
 
     await expect(page.locator('main')).toContainText('why use emacs? try \'vim\'');
-  });
-
-  test('should show exit message', async ({ page }) => {
-    await page.locator('#command-input').fill('exit');
-    await page.keyboard.press('Enter');
-
-    await expect(page.locator('main')).toContainText('Please close the tab to exit.');
   });
 
   test('should handle unknown command', async ({ page }) => {
