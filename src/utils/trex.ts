@@ -13,7 +13,10 @@ const ACCELERATION = 0.001;
 const BIRD_MIN_SCORE = 450;
 const NIGHT_EVERY = 700;
 const HI_KEY = 'trex-hi';
-export const ASPECT_RATIO = `${W} / ${H}`;
+export const VIEW_HEIGHT = H;
+export const DESKTOP_VIEW_WIDTH = W;
+// Phones see half the world width, so everything is drawn twice as large.
+export const PHONE_VIEW_WIDTH = 300;
 
 type Sprite = string[];
 
@@ -120,19 +123,22 @@ export const startTrex = (
   fgHex: string,
   bgHex: string,
   onExit: (score: number, hi: number) => void,
-  surface: HTMLElement = canvas
+  surface: HTMLElement = canvas,
+  viewWidth = W
 ): Game => {
+  // A narrower view zooms in; world motion slows by the same factor so obstacles take as long to arrive.
+  const pace = viewWidth / W;
   const ctx = canvas.getContext('2d')!;
   // Re-run on resize and rotation so the drawing stays crisp at any size and pixel ratio.
   const fit = () => {
-    const scale = (canvas.clientWidth / W) * (window.devicePixelRatio || 1);
-    canvas.width = Math.round(W * scale);
+    const scale = (canvas.clientWidth / viewWidth) * (window.devicePixelRatio || 1);
+    canvas.width = Math.round(viewWidth * scale);
     canvas.height = Math.round(H * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.imageSmoothingEnabled = false;
   };
   fit();
-  const isPhone = () => window.innerWidth < 640;
+  const isPhone = () => viewWidth < W;
 
   let audio: AudioContext | null = null;
   const beep = (freq: number, duration: number, type: OscillatorType = 'square', delay = 0) => {
@@ -203,7 +209,7 @@ export const startTrex = (
     if (score >= BIRD_MIN_SCORE && Math.random() < 0.3) {
       const size = spriteSize(BIRD[0]);
       const tops = [GROUND_Y - 36, GROUND_Y - 58, GROUND_Y - 84];
-      obstacles.push({ kind: 'bird', x: W, y: tops[Math.floor(Math.random() * 3)], ...size, units: [], flap: 0 });
+      obstacles.push({ kind: 'bird', x: viewWidth, y: tops[Math.floor(Math.random() * 3)], ...size, units: [], flap: 0 });
       return;
     }
     const large = Math.random() < 0.5;
@@ -212,7 +218,7 @@ export const startTrex = (
     const units = Array.from({ length: count }, () => (large ? { w: 24, h: 48 } : { w: 16, h: 34 }));
     const w = units.reduce((sum, u) => sum + u.w + 2, -2);
     const h = Math.max(...units.map((u) => u.h));
-    obstacles.push({ kind: 'cactus', x: W, y: GROUND_Y - h, w, h, units, flap: 0 });
+    obstacles.push({ kind: 'cactus', x: viewWidth, y: GROUND_Y - h, w, h, units, flap: 0 });
   };
 
   const dinoBox = () => {
@@ -260,21 +266,21 @@ export const startTrex = (
     }
 
     legTick += f;
-    groundOffset = (groundOffset + speed * f) % 24;
+    groundOffset = (groundOffset + speed * pace * f) % 24;
     clouds.forEach((c) => (c.x -= 0.4 * f));
     clouds = clouds.filter((c) => c.x > -60);
-    if (clouds.length < 3 && Math.random() < 0.005 * f) clouds.push({ x: W, y: rand(15, 70) });
+    if (clouds.length < 3 && Math.random() < 0.005 * f) clouds.push({ x: viewWidth, y: rand(15, 70) });
 
     obstacles.forEach((o) => {
-      o.x -= (o.kind === 'bird' ? speed + 0.8 : speed) * f;
+      o.x -= (o.kind === 'bird' ? speed + 0.8 : speed) * pace * f;
       if (o.kind === 'bird') o.flap += f;
     });
     obstacles = obstacles.filter((o) => o.x + o.w > 0);
 
     const lastObstacle = obstacles[obstacles.length - 1];
     const framesApart = Math.max(42, 110 - score * 0.06) * rand(0.8, 1.3);
-    const gap = Math.max(framesApart * speed, 140);
-    if (!lastObstacle || lastObstacle.x + lastObstacle.w < W - gap) spawnObstacle();
+    const gap = Math.max(framesApart * speed, 140) * pace;
+    if (!lastObstacle || lastObstacle.x + lastObstacle.w < viewWidth - gap) spawnObstacle();
 
     const targetNight = Math.floor(score / NIGHT_EVERY) % 2;
     night += Math.sign(targetNight - night) * Math.min(Math.abs(targetNight - night), 0.02 * f);
@@ -358,13 +364,13 @@ export const startTrex = (
     const fg = mix(fgHex, bgHex, night);
     const bg = mix(bgHex, fgHex, night);
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, viewWidth, H);
     ctx.fillStyle = fg;
 
     clouds.forEach(drawCloud);
 
-    ctx.fillRect(0, GROUND_Y, W, 1);
-    for (let x = -groundOffset; x < W; x += 24) {
+    ctx.fillRect(0, GROUND_Y, viewWidth, 1);
+    for (let x = -groundOffset; x < viewWidth; x += 24) {
       ctx.fillRect(x + 3, GROUND_Y + 4, 2, 1);
       ctx.fillRect(x + 14, GROUND_Y + 7, 3, 1);
     }
@@ -379,18 +385,18 @@ export const startTrex = (
     ctx.textAlign = 'right';
     const flashing = performance.now() < flashUntil && Math.floor(performance.now() / 150) % 2 === 0;
     ctx.globalAlpha = 0.6;
-    ctx.fillText(`HI ${pad(hi)}`, W - 70, 18);
+    ctx.fillText(`HI ${pad(hi)}`, viewWidth - 70, 18);
     ctx.globalAlpha = 1;
-    if (!flashing) ctx.fillText(pad(score), W - 12, 18);
+    if (!flashing) ctx.fillText(pad(score), viewWidth - 12, 18);
 
     ctx.textAlign = 'center';
     if (state === 'waiting') {
-      ctx.fillText(isPhone() ? 'Tap to start' : 'Press SPACE / ↑ to start  ·  ↓ to duck  ·  Esc to exit', W / 2, 60);
+      ctx.fillText(isPhone() ? 'Tap to start' : 'Press SPACE / ↑ to start  ·  ↓ to duck  ·  Esc to exit', viewWidth / 2, 60);
     } else if (state === 'over') {
       ctx.font = '16px CascadiaCode, monospace';
-      ctx.fillText('G A M E   O V E R', W / 2, 60);
+      ctx.fillText('G A M E   O V E R', viewWidth / 2, 60);
       ctx.font = '11px CascadiaCode, monospace';
-      ctx.fillText(isPhone() ? 'Tap to play again' : 'SPACE to play again  ·  Esc to exit', W / 2, 82);
+      ctx.fillText(isPhone() ? 'Tap to play again' : 'SPACE to play again  ·  Esc to exit', viewWidth / 2, 82);
     }
   };
 

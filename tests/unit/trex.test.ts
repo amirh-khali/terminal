@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import { startTrex } from '../../src/utils/trex';
+import { PHONE_VIEW_WIDTH, startTrex } from '../../src/utils/trex';
 import { commands } from '../../src/utils/commands';
 import { history } from '../../src/stores/history';
 import { playingTrex } from '../../src/stores/trex';
@@ -90,6 +90,40 @@ describe('trex', () => {
 
     expect(game.score().score).toBeGreaterThan(0);
     game.stop();
+  });
+
+  it('zooms in on phones: half the world width at the same on-screen width', () => {
+    const sized = (width: number) => {
+      const canvas = document.createElement('canvas');
+      Object.defineProperty(canvas, 'clientWidth', { value: width });
+      return canvas;
+    };
+    const desktop = sized(322);
+    const phone = sized(322);
+    startTrex(desktop, '#fff', '#000', vi.fn()).stop();
+    startTrex(phone, '#fff', '#000', vi.fn(), phone, PHONE_VIEW_WIDTH).stop();
+
+    expect([desktop.width, desktop.height]).toEqual([322, 86]);
+    expect([phone.width, phone.height]).toEqual([322, 172]);
+  });
+
+  it('keeps the score pace and shows tap hints in the phone view', () => {
+    const run = (viewWidth?: number) => {
+      const canvas = document.createElement('canvas');
+      const game = startTrex(canvas, '#fff', '#000', vi.fn(), canvas, viewWidth);
+      tick();
+      key('keydown', { code: 'Space', key: ' ' });
+      key('keyup', { code: 'Space', key: ' ' });
+      for (let i = 0; i < 30; i++) tick(i * 16);
+      const { score } = game.score();
+      game.stop();
+      return score;
+    };
+
+    const desktopScore = run();
+    fillText.mockClear();
+    expect(run(PHONE_VIEW_WIDTH)).toBe(desktopScore);
+    expect(fillText).toHaveBeenCalledWith('Tap to start', expect.anything(), expect.anything());
   });
 
   it('ends the game on a collision and saves the high score', () => {
