@@ -2,6 +2,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { commands } from '../../src/utils/commands';
 import { history } from '../../src/stores/history';
 import { theme } from '../../src/stores/theme';
+import { getResume } from '../../src/utils/resume';
+
+vi.mock('../../src/utils/resume', () => ({ getResume: vi.fn() }));
 
 describe('commands', () => {
   beforeEach(() => {
@@ -207,6 +210,33 @@ describe('commands', () => {
       global.fetch = vi.fn().mockRejectedValue(new Error('rate limited'));
 
       expect(await commands.projects([])).toBe('Could not load projects from GitHub.');
+    });
+  });
+
+  describe('uptime', () => {
+    it('should count experience from the first job', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 12, 10, 30));
+      vi.mocked(getResume).mockResolvedValue({
+        basics: { name: 'Jane' },
+        work: [
+          { name: 'Acme', startDate: '2023-02' },
+          { name: 'Globex', startDate: '2020-08', endDate: '2021-11' },
+          { name: 'Acme', startDate: '2025-02' },
+        ],
+      });
+
+      const result = await commands.uptime([]);
+
+      expect(result).toContain('10:30:00 up 6 years, 4 months since first commit at Globex (Aug 2020), 2 companies');
+      vi.useRealTimers();
+    });
+
+    it('should report missing resume data', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.mocked(getResume).mockRejectedValue(new Error('offline'));
+
+      expect(await commands.uptime([])).toBe('uptime: could not read resume data');
     });
   });
 

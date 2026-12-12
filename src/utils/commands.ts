@@ -9,6 +9,7 @@ import { convert, listSupportedUnits } from "./convert";
 import { cowsay } from "./cowsay";
 import { neofetch } from "./neofetch";
 import { git } from "./git";
+import { getResume } from "./resume";
 import { openMatrix } from "./matrix";
 import { todoManager } from "./todo";
 import { openTrex } from "./trex";
@@ -30,7 +31,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
       Productivity: ["todo", "weather"],
       Math: ["calc", "convert"],
       Customization: ["theme", "banner"],
-      Career: ["git"],
+      Career: ["git", "uptime"],
       Network: ["curl", "hostname", "whoami"],
       "About me": ["resume", "projects", "repo", "home"],
       Contact: ["email", "github", "linkedin", "telegram", "instagram"],
@@ -179,6 +180,23 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
     return weather.text();
   },
   git,
+  uptime: async () => {
+    try {
+      const { work = [] } = await getResume();
+      const first = [...work].sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+      const [year, month = 1] = first.startDate.split("-").map(Number);
+      const now = new Date();
+      const months = (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month;
+      const companies = new Set(work.map((job) => job.name)).size;
+      const started = new Date(year, month - 1).toLocaleString("en", { month: "short", year: "numeric" });
+
+      return ` ${now.toTimeString().slice(0, 8)} up ${Math.floor(months / 12)} years, ${months % 12} months since first commit at ${first.name} (${started}), ${companies} companies, load average: Kotlin 0.92, Kafka 0.88, Kubernetes 0.75`;
+    } catch (error) {
+      console.error(error);
+
+      return "uptime: could not read resume data";
+    }
+  },
   fuck: () => "No previous command to fix.",
   matrix: () => {
     openMatrix(get(theme), packageJson.author.name);
