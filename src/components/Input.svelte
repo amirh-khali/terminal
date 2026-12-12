@@ -4,11 +4,16 @@
   import { theme } from '../stores/theme';
   import { commands, htmlCommands } from '../utils/commands';
   import { correctCommand } from '../utils/correctCommand';
+  import CommandLine from './CommandLine.svelte';
 
   let command = '';
   let historyIndex = -1;
 
   let input: HTMLInputElement;
+  let mirror: HTMLDivElement;
+
+  // The input text is transparent; the mirror behind it shows the coloured command word.
+  const syncMirror = () => mirror && (mirror.scrollLeft = input.scrollLeft);
 
   // Lines cancelled with Ctrl+C stay on screen but, like in bash, are not fixed by `fuck`.
   $: typed = $history.filter((entry) => !entry.cancelled);
@@ -28,6 +33,7 @@
   });
 
   afterUpdate(() => {
+    syncMirror();
     input.scrollIntoView({ behavior: 'smooth', block: 'end' });
   });
 
@@ -143,15 +149,32 @@
 <div class="flex w-full">
   <p class="visible md:hidden">❯</p>
 
-  <input
-    id="command-input"
-    name="command-input"
-    aria-label="Command input"
-    class="w-full px-2 bg-transparent outline-none"
-    type="text"
-    style={`color: ${command === '' || Object.keys(commands).includes(command.split(' ')[0]) ? $theme.yellow : $theme.red}`}
-    bind:value={command}
-    on:keydown={handleKeyDown}
-    bind:this={input}
-  />
+  <div class="relative w-full">
+    <div class="absolute inset-0 px-2 pointer-events-none" aria-hidden="true">
+      <div
+        class="whitespace-pre overflow-hidden"
+        style={`color: ${$theme.foreground}`}
+        bind:this={mirror}
+      ><CommandLine line={command} /></div>
+    </div>
+
+    <input
+      id="command-input"
+      name="command-input"
+      aria-label="Command input"
+      class="relative w-full px-2 bg-transparent outline-none"
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      style={`color: transparent; caret-color: ${$theme.foreground}`}
+      bind:value={command}
+      on:keydown={handleKeyDown}
+      on:input={syncMirror}
+      on:scroll={syncMirror}
+      on:select={syncMirror}
+      on:keyup={syncMirror}
+      bind:this={input}
+    />
+  </div>
 </div>

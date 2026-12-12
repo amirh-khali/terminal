@@ -84,8 +84,21 @@ describe('History', () => {
   it('should show ^C after a cancelled line', () => {
     history.set([{ command: 'git sta', outputs: [], cancelled: true }]);
 
-    render(History);
-    expect(screen.getByText('git sta^C')).toBeInTheDocument();
+    const { container } = render(History);
+    expect(container.textContent).toContain('git sta^C');
+  });
+
+  it('should colour only a recognised command word in past lines', () => {
+    history.set([
+      { command: 'theme set dracula', outputs: [] },
+      { command: 'foo bar', outputs: [] },
+    ]);
+
+    const { container } = render(History);
+    const words = [...container.querySelectorAll('p.px-2')];
+    expect(words.map((p) => p.textContent)).toEqual(['theme set dracula', 'foo bar']);
+    expect(words[0].querySelector('span')!.textContent).toBe('theme');
+    expect(words[1].querySelector('span')).toBeNull();
   });
 
   it('should keep output lines at normal line height', () => {

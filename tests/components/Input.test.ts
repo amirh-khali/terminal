@@ -50,12 +50,6 @@ describe('Input', () => {
     expect(input).toBeInTheDocument();
   });
 
-  it('should colour the empty prompt like a known command', () => {
-    const { container } = render(Input);
-    const input = container.querySelector('input');
-    expect(input).toHaveStyle({ color: '#ffff00' });
-  });
-
   it('should execute command on Enter key', async () => {
     render(Input);
     const input = screen.getByLabelText('Command input');
@@ -118,16 +112,30 @@ describe('Input', () => {
     expect(currentHistory).toHaveLength(0);
   });
 
-  it('should colour known commands yellow and unknown ones red', async () => {
+  it('should colour only a recognised command word', async () => {
+    const { container } = render(Input);
+    const input = screen.getByLabelText('Command input') as HTMLInputElement;
+    const mirror = container.querySelector('[aria-hidden="true"]')!;
+    const coloured = () => mirror.querySelector('span');
+
+    expect(coloured()).toBeNull();
+
+    await userEvent.type(input, 'theme set dracula');
+    expect(mirror.textContent).toBe('theme set dracula');
+    expect(coloured()!.textContent).toBe('theme');
+    expect(coloured()!.style.color).toBe('rgb(255, 255, 0)');
+
+    await userEvent.clear(input);
+    await userEvent.type(input, 'foo bar');
+    expect(mirror.textContent).toBe('foo bar');
+    expect(coloured()).toBeNull();
+  });
+
+  it('should keep the input text transparent over the mirror', () => {
     render(Input);
     const input = screen.getByLabelText('Command input') as HTMLInputElement;
-    expect(input.style.color).toBe('rgb(255, 255, 0)');
-
-    await userEvent.type(input, 'hel');
-    expect(input.style.color).toBe('rgb(255, 0, 0)');
-
-    await userEvent.type(input, 'p me');
-    expect(input.style.color).toBe('rgb(255, 255, 0)');
+    expect(input.style.color).toBe('transparent');
+    expect(input.style.caretColor).toBe('#ffffff');
   });
 
   it('should echo the typed line with ^C on Ctrl+C without running it', async () => {

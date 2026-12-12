@@ -1,6 +1,7 @@
 <script lang="ts">
   import { history } from '../stores/history';
   import { theme } from '../stores/theme';
+  import CommandLine from './CommandLine.svelte';
   import Ps1 from './Ps1.svelte';
 </script>
 
@@ -12,7 +13,7 @@
       <div class="flex">
         <p class="visible md:hidden">❯</p>
 
-        <p class="px-2">{command}{#if cancelled}^C{/if}</p>
+        <p class="px-2 whitespace-pre"><CommandLine line={command} />{#if cancelled}^C{/if}</p>
       </div>
     </div>
 

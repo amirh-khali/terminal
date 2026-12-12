@@ -104,6 +104,23 @@ test.describe('Basic Commands', () => {
     await expect(input).toHaveValue('echo one');
   });
 
+  test('should colour only a recognised command word', async ({ page }) => {
+    const input = page.locator('#command-input');
+    const mirror = page.locator('[aria-hidden="true"]').last();
+
+    await input.fill('theme set dracula');
+    await expect(mirror).toHaveText('theme set dracula');
+    await expect(mirror.locator('span')).toHaveText('theme');
+
+    await input.fill('foo bar');
+    await expect(mirror).toHaveText('foo bar');
+    await expect(mirror.locator('span')).toHaveCount(0);
+
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main p.px-2').last()).toHaveText('foo bar');
+    await expect(page.locator('main p.px-2').last().locator('span')).toHaveCount(0);
+  });
+
   test('should handle unknown command', async ({ page }) => {
     await page.locator('#command-input').fill('unknowncommand');
     await page.keyboard.press('Enter');
