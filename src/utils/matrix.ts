@@ -53,7 +53,7 @@ export const openMatrix = (
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-label', `${title}. Press any key to close.`);
   // jsdom drops the whole cssText when cursor follows background, so keep background last
-  canvas.style.cssText = `position:fixed;inset:0;z-index:1000;width:100vw;height:100vh;cursor:pointer;background:${background};`;
+  canvas.style.cssText = `position:fixed;inset:0;z-index:1000;width:100vw;height:100dvh;cursor:pointer;background:${background};`;
   document.body.append(canvas);
   previousFocus?.blur();
 
