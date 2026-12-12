@@ -123,9 +123,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
     return weather.text();
   },
   matrix: () => {
-    const { brightGreen, background } = get(theme);
-
-    openMatrix(brightGreen, background, packageJson.author.name);
+    openMatrix(get(theme), packageJson.author.name);
 
     return "Wake up, Neo...";
   },

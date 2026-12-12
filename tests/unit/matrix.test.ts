@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { openMatrix } from '../../src/utils/matrix';
+import { matrixColors, openMatrix } from '../../src/utils/matrix';
+
+const dark = { green: '#00ff00', brightGreen: '#aaffaa', foreground: '#dddddd', background: '#000000' };
 
 const canvas = () => document.querySelector('canvas');
 
@@ -21,7 +23,7 @@ describe('openMatrix', () => {
   });
 
   it('opens a full screen canvas', () => {
-    openMatrix('#0f0', '#000', 'Jane Doe');
+    openMatrix(dark, 'Jane Doe');
 
     expect(canvas()).not.toBeNull();
     expect(canvas()!.style.position).toBe('fixed');
@@ -30,7 +32,7 @@ describe('openMatrix', () => {
 
   it('ignores the keydown that opened it and closes on the next key', () => {
     const onExit = vi.fn();
-    openMatrix('#0f0', '#000', 'Jane Doe', onExit);
+    openMatrix(dark, 'Jane Doe', onExit);
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(canvas()).not.toBeNull();
@@ -46,7 +48,7 @@ describe('openMatrix', () => {
     document.body.append(input);
     input.focus();
     const onExit = vi.fn();
-    openMatrix('#0f0', '#000', 'Jane Doe', onExit);
+    openMatrix(dark, 'Jane Doe', onExit);
     expect(document.activeElement).not.toBe(input);
 
     canvas()!.dispatchEvent(new Event('pointerdown'));
@@ -63,12 +65,33 @@ describe('openMatrix', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
       new Proxy({ fillText }, { get: (target: Record<string, unknown>, key: string) => target[key] ?? vi.fn(), set: () => true }) as any
     );
-    openMatrix('#0f0', '#000', 'Jane Doe');
+    openMatrix(dark, 'Jane Doe');
 
     frame(performance.now());
     expect(fillText).not.toHaveBeenCalledWith('JANE DOE', expect.anything(), expect.anything(), expect.anything());
 
     frame(performance.now() + 6000);
     expect(fillText).toHaveBeenCalledWith('JANE DOE', expect.anything(), expect.anything(), expect.anything());
+  });
+
+  it('takes its colours from the theme and fades to the theme background', () => {
+    expect(matrixColors(dark)).toEqual({
+      rain: '#00ff00',
+      head: '#aaffaa',
+      title: '#dddddd',
+      background: '#000000',
+      fade: 'rgba(0, 0, 0, 0.08)',
+      box: 'rgba(0, 0, 0, 0.85)',
+    });
+  });
+
+  it('falls back to the foreground when a green would not read on a light background', () => {
+    const light = { green: '#22863a', brightGreen: '#c8f7c5', foreground: '#24292e', background: '#ffffff' };
+
+    expect(matrixColors(light)).toMatchObject({
+      rain: '#22863a',
+      head: '#24292e',
+      fade: 'rgba(255, 255, 255, 0.08)',
+    });
   });
 });
