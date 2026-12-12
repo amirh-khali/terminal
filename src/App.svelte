@@ -3,21 +3,12 @@
   import Input from './components/Input.svelte';
   import History from './components/History.svelte';
   import { theme } from './stores/theme';
+  import config from '../config.json';
 </script>
 
-<svelte:head>
-  {#if import.meta.env.VITE_TRACKING_ENABLED === 'true'}
-    <script
-      async
-      defer
-      data-website-id={import.meta.env.VITE_TRACKING_SITE_ID}
-      src={import.meta.env.VITE_TRACKING_URL}
-    ></script>
-  {/if}
-</svelte:head>
-
 <main
-  class="h-full border-2 rounded-md p-4 overflow-auto text-xs sm:text-sm md:text-base"
+  class="h-full rounded-md p-4 overflow-auto text-xs sm:text-sm md:text-base"
+  class:border-2={config.border}
   style={`background-color: ${$theme.background}; color: ${$theme.foreground}; border-color: ${$theme.green};`}
 >
   <History />

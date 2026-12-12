@@ -157,18 +157,77 @@ describe('commands', () => {
     });
   });
 
-  describe('donate', () => {
-    it('should open donation URL', () => {
+  describe('personal links', () => {
+    it.each([
+      ['resume', 'https://amirh-khali.github.io/resume.html'],
+      ['github', 'https://github.com/AmirH-KHALI/'],
+      ['instagram', 'https://www.instagram.com/khaaliofficial/'],
+      ['linkedin', 'https://www.linkedin.com/in/dloneswordsman/'],
+      ['telegram', 'https://t.me/DLoneSwordsman/'],
+      ['koobs', 'https://youtu.be/yiLXNmPcEzw'],
+    ])('%s should open %s', (name, url) => {
       const mockOpen = vi.fn();
       vi.stubGlobal('open', mockOpen);
 
-      const result = commands.donate([]);
+      commands[name]([]);
 
-      expect(mockOpen).toHaveBeenCalledWith(
-        expect.stringContaining('paypal'),
-        '_blank',
-      );
-      expect(result).toContain('Opening donation url...');
+      expect(mockOpen).toHaveBeenCalledWith(url, '_blank');
+    });
+
+    it('home should redirect to the author url', () => {
+      vi.useFakeTimers();
+      const replace = vi.fn();
+      vi.stubGlobal('location', { hostname: 'test-host', replace });
+
+      expect(commands.home([])).toContain('Redirecting');
+      vi.runAllTimers();
+
+      expect(replace).toHaveBeenCalledWith('https://amirh-khali.github.io');
+      vi.useRealTimers();
+    });
+  });
+
+  describe('projects', () => {
+    it('should link non-fork repositories', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        json: () =>
+          Promise.resolve([
+            { name: 'terminal', html_url: 'https://github.com/AmirH-KHALI/terminal', fork: false },
+            { name: 'forked', html_url: 'https://github.com/AmirH-KHALI/forked', fork: true },
+          ]),
+      });
+
+      const result = await commands.projects([]);
+
+      expect(result).toBe('<a href="https://github.com/AmirH-KHALI/terminal" target="_blank">terminal</a>');
+    });
+
+    it('should report errors', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      global.fetch = vi.fn().mockRejectedValue(new Error('rate limited'));
+
+      expect(await commands.projects([])).toBe('Could not load projects from GitHub.');
+    });
+  });
+
+  describe('neofetch', () => {
+    it('should show system info with a phone-hidden logo', () => {
+      const result = commands.neofetch([]) as string;
+
+      expect(result).toContain('hidden sm:table-cell');
+      expect(result).toContain('Author</span>: AmirHossein Ahmadi (amirh.khali@gmail.com)');
+    });
+  });
+
+  describe('cowsay', () => {
+    it('should say the given text', async () => {
+      expect(await commands.cowsay(['moo'])).toContain('< moo >');
+    });
+
+    it('should fall back to a quote when offline', async () => {
+      global.fetch = vi.fn().mockRejectedValue(new Error('offline'));
+
+      expect(await commands.cowsay([])).toContain('Linus Torvalds');
     });
   });
 
@@ -196,6 +255,16 @@ describe('commands', () => {
 
       const result = await commands.weather(['Brussels']);
       expect(result).toBe('Weather report');
+      expect(global.fetch).toHaveBeenCalledWith('https://wttr.in/Brussels?ATm');
+    });
+
+    it('should fetch current conditions only on phones', async () => {
+      vi.stubGlobal('innerWidth', 390);
+      global.fetch = vi.fn().mockResolvedValue({ text: () => Promise.resolve('') });
+
+      await commands.weather(['Tehran']);
+      expect(global.fetch).toHaveBeenCalledWith('https://wttr.in/Tehran?ATm0');
+      vi.unstubAllGlobals();
     });
   });
 
@@ -231,10 +300,10 @@ describe('commands', () => {
   });
 
   describe('banner', () => {
-    it('should display ASCII art banner with version', () => {
+    it('should introduce the owner', () => {
       const result = commands.banner([]);
       expect(result).toContain('█');
-      expect(result).toContain('v');
+      expect(result).toContain('This is Amirhossein Ahmadi. A Software Engineer.');
     });
   });
 

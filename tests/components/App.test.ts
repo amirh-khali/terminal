@@ -66,10 +66,4 @@ describe('App', () => {
     const input = document.getElementById('command-input');
     expect(input).toBeInTheDocument();
   });
-
-  it('should not render tracking script when disabled', () => {
-    const { container } = render(App);
-    const trackingScript = container.querySelector('head script[data-website-id]');
-    expect(trackingScript).toBeNull();
-  });
 });

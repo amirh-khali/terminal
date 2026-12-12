@@ -1,23 +1,36 @@
 import packageJson from "../../package.json";
+import config from "../../config.json";
 import themes from "../../themes.json";
+import { get } from "svelte/store";
 import { history } from "../stores/history";
 import { theme } from "../stores/theme";
 import { CalcError, evaluate } from "./calc";
 import { convert, listSupportedUnits } from "./convert";
+import { cowsay } from "./cowsay";
+import { neofetch } from "./neofetch";
 import { todoManager } from "./todo";
 
 const hostname = window.location.hostname;
 
+export const htmlCommands = ["neofetch", "projects"];
+
+const openUrl = (url: string, name: string) => {
+  window.open(url, "_blank");
+
+  return `Opening ${name}...`;
+};
+
 export const commands: Record<string, (args: string[]) => Promise<string> | string> = {
   help: () => {
     const categories = {
-      System: ["help", "clear", "date", "exit"],
+      System: ["help", "clear", "date", "exit", "neofetch"],
       Productivity: ["todo", "weather"],
       Math: ["calc", "convert"],
       Customization: ["theme", "banner"],
       Network: ["curl", "hostname", "whoami"],
-      Contact: ["email", "repo", "donate"],
-      Fun: ["echo", "sudo", "vi", "vim", "emacs"],
+      "About me": ["resume", "projects", "repo", "home"],
+      Contact: ["email", "github", "linkedin", "telegram", "instagram"],
+      Fun: ["echo", "cowsay", "sudo", "vi", "vim", "emacs"],
     };
 
     let output = "Available commands:\n\n";
@@ -104,10 +117,50 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
 
     return `Opening mailto:${packageJson.author.email}...`;
   },
-  donate: () => {
-    window.open(packageJson.funding.url, "_blank");
+  resume: () => openUrl(config.resumePageUrl, "resume"),
+  projects: async () => {
+    try {
+      const response = await fetch(`https://api.github.com/users/${config.social.github}/repos?per_page=100`);
+      const repos: { name: string; html_url: string; fork: boolean }[] = await response.json();
 
-    return "Opening donation url...";
+      return repos
+        .filter((repo) => !repo.fork)
+        .map((repo) => `<a href="${repo.html_url}" target="_blank">${repo.name}</a>`)
+        .join("\n");
+    } catch (error) {
+      console.error(error);
+
+      return "Could not load projects from GitHub.";
+    }
+  },
+  github: () => openUrl(`https://github.com/${config.social.github}/`, "github"),
+  instagram: () => openUrl(`https://www.instagram.com/${config.social.instagram}/`, "instagram"),
+  linkedin: () => openUrl(`https://www.linkedin.com/in/${config.social.linkedin}/`, "linkedin"),
+  telegram: () => openUrl(`https://t.me/${config.social.telegram}/`, "telegram"),
+  home: () => {
+    setTimeout(() => window.location.replace(packageJson.author.url), 1000);
+
+    return "Redirecting to the home page...";
+  },
+  koobs: () => {
+    window.open("https://youtu.be/yiLXNmPcEzw", "_blank");
+
+    return "Inas ke badeee:D";
+  },
+  neofetch: () => neofetch(get(theme)),
+  cowsay: async (args: string[]) => {
+    if (args.length > 0) {
+      return cowsay(args.join(" "));
+    }
+
+    try {
+      const response = await fetch("https://api.quotable.io/random");
+      const { content, author } = await response.json();
+
+      return cowsay(`“${content}” — ${author}`);
+    } catch {
+      return cowsay("Talk is cheap. Show me the code. — Linus Torvalds");
+    }
   },
   weather: async (args: string[]) => {
     const city = args.join("+");
@@ -116,7 +169,8 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
       return "Usage: weather [city]. Example: weather Brussels";
     }
 
-    const weather = await fetch(`https://wttr.in/${city}?ATm`);
+    const currentOnly = window.innerWidth < 640 ? "0" : "";
+    const weather = await fetch(`https://wttr.in/${city}?ATm${currentOnly}`);
 
     return weather.text();
   },
@@ -140,13 +194,19 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
     }
   },
   banner: () => `
-███╗   ███╗██╗  ██╗████████╗████████╗███████╗██████╗
-████╗ ████║██║  ██║╚══██╔══╝╚══██╔══╝╚════██║╚════██╗
-██╔████╔██║███████║   ██║      ██║       ██╔╝ █████╔╝
-██║╚██╔╝██║╚════██║   ██║      ██║      ██╔╝ ██╔═══╝
-██║ ╚═╝ ██║     ██║   ██║      ██║      ██║  ███████╗
-╚═╝     ╚═╝     ╚═╝   ╚═╝      ╚═╝      ╚═╝  ╚══════╝ v${packageJson.version}
+██╗  ██╗██╗██╗██╗
+██║  ██║██║██║██║
+███████║██║██║██║
+██╔══██║██║██║╚═╝
+██║  ██║██║██║██╗
+╚═╝  ╚═╝╚═╝╚═╝╚═╝
 
+- Who am I?
+
+This is ${config.name}. A ${config.title}.👨‍💻
+Nice to meet you!
+
+- How to work with this terminal?
 Type 'help' to see list of available commands.
 `,
   todo: (args: string[]) => {
