@@ -11,6 +11,7 @@ import { neofetch } from "./neofetch";
 import { git } from "./git";
 import { openMatrix } from "./matrix";
 import { todoManager } from "./todo";
+import { openTrex } from "./trex";
 
 const hostname = window.location.hostname;
 
@@ -33,7 +34,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
       Network: ["curl", "hostname", "whoami"],
       "About me": ["resume", "projects", "repo", "home"],
       Contact: ["email", "github", "linkedin", "telegram", "instagram"],
-      Fun: ["echo", "cowsay", "sudo", "vi", "vim", "emacs", "matrix"],
+      Fun: ["echo", "cowsay", "sudo", "vi", "vim", "emacs", "matrix", "trex"],
     };
 
     let output = "Available commands:\n\n";
@@ -183,6 +184,22 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
     openMatrix(get(theme), packageJson.author.name);
 
     return "Wake up, Neo...";
+  },
+  trex: () => {
+    const { yellow, background } = get(theme);
+
+    openTrex(yellow, background, (score, hi) => {
+      history.update((entries) => {
+        const last = entries[entries.length - 1];
+        const output = `Game Over! Score: ${score} | HI: ${hi}`;
+
+        return last?.command === "trex"
+          ? [...entries.slice(0, -1), { ...last, outputs: [...last.outputs, output] }]
+          : [...entries, { command: "trex", outputs: [output] }];
+      });
+    });
+
+    return "Starting trex... (Esc, × or click outside to close)";
   },
   exit: () => {
     return "Please close the tab to exit.";
