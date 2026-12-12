@@ -9,6 +9,7 @@ import { convert, listSupportedUnits } from "./convert";
 import { cowsay } from "./cowsay";
 import { neofetch } from "./neofetch";
 import { git } from "./git";
+import { openMatrix } from "./matrix";
 import { todoManager } from "./todo";
 
 const hostname = window.location.hostname;
@@ -32,7 +33,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
       Network: ["curl", "hostname", "whoami"],
       "About me": ["resume", "projects", "repo", "home"],
       Contact: ["email", "github", "linkedin", "telegram", "instagram"],
-      Fun: ["echo", "cowsay", "sudo", "vi", "vim", "emacs"],
+      Fun: ["echo", "cowsay", "sudo", "vi", "vim", "emacs", "matrix"],
     };
 
     let output = "Available commands:\n\n";
@@ -178,6 +179,11 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
   },
   git,
   fuck: () => "No previous command to fix.",
+  matrix: () => {
+    openMatrix(get(theme), packageJson.author.name);
+
+    return "Wake up, Neo...";
+  },
   exit: () => {
     return "Please close the tab to exit.";
   },
