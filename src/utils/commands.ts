@@ -24,7 +24,7 @@ const openUrl = (url: string, name: string) => {
 export const commands: Record<string, (args: string[]) => Promise<string> | string> = {
   help: () => {
     const categories = {
-      System: ["help", "clear", "date", "exit", "neofetch"],
+      System: ["help", "clear", "date", "exit", "neofetch", "fuck"],
       Productivity: ["todo", "weather"],
       Math: ["calc", "convert"],
       Customization: ["theme", "banner"],
@@ -177,6 +177,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
     return weather.text();
   },
   git,
+  fuck: () => "No previous command to fix.",
   exit: () => {
     return "Please close the tab to exit.";
   },

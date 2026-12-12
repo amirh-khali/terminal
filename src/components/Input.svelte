@@ -3,6 +3,7 @@
   import { history } from '../stores/history';
   import { theme } from '../stores/theme';
   import { commands, htmlCommands } from '../utils/commands';
+  import { correctCommand } from '../utils/correctCommand';
 
   let command = '';
   let historyIndex = -1;
@@ -27,31 +28,57 @@
     input.scrollIntoView({ behavior: 'smooth', block: 'end' });
   });
 
+  const fixPreviousCommand = (line: string) => {
+    const previous = $history[$history.length - 1]?.command ?? '';
+    const known = Object.keys(commands).filter((name) => name !== 'fuck');
+    const fixed = correctCommand(previous, known);
+    const output = fixed
+      ? `${fixed} [enter]`
+      : previous
+        ? `No fucks given: nothing close to '${previous}'.`
+        : 'No previous command to fix.';
+
+    $history = [...$history, { command: line, outputs: [output] }];
+
+    if (fixed) {
+      setTimeout(() => runCommand(fixed), 400);
+    }
+  };
+
+  const runCommand = async (line: string) => {
+    const [commandName, ...args] = line.split(' ');
+
+    if (commandName === 'fuck') {
+      fixPreviousCommand(line);
+
+      return;
+    }
+
+    const commandFunction = commands[commandName];
+
+    if (commandFunction) {
+      const output = await commandFunction(args);
+
+      if (commandName !== 'clear') {
+        $history = [
+          ...$history,
+          { command: line, outputs: [output], html: htmlCommands.includes(commandName) }
+        ];
+      }
+    } else {
+      const output = `${commandName}: command not found`;
+
+      $history = [...$history, { command: line, outputs: [output] }];
+    }
+  };
+
   const handleKeyDown = async (event: KeyboardEvent) => {
     if (event.key === 'Enter') {
-      const [commandName, ...args] = command.split(' ');
-
-      if (!commandName) {
+      if (!command.split(' ')[0]) {
         return;
       }
 
-      const commandFunction = commands[commandName];
-
-      if (commandFunction) {
-        const output = await commandFunction(args);
-
-        if (commandName !== 'clear') {
-          $history = [
-            ...$history,
-            { command, outputs: [output], html: htmlCommands.includes(commandName) }
-          ];
-        }
-      } else {
-        const output = `${commandName}: command not found`;
-
-        $history = [...$history, { command, outputs: [output] }];
-      }
-
+      await runCommand(command);
       command = '';
     } else if (event.key === 'ArrowUp') {
       if (historyIndex < $history.length - 1) {
