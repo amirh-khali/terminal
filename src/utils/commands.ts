@@ -8,11 +8,12 @@ import { CalcError, evaluate } from "./calc";
 import { convert, listSupportedUnits } from "./convert";
 import { cowsay } from "./cowsay";
 import { neofetch } from "./neofetch";
+import { git } from "./git";
 import { todoManager } from "./todo";
 
 const hostname = window.location.hostname;
 
-export const htmlCommands = ["neofetch", "projects"];
+export const htmlCommands = ["neofetch", "projects", "git"];
 
 const openUrl = (url: string, name: string) => {
   window.open(url, "_blank");
@@ -27,6 +28,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
       Productivity: ["todo", "weather"],
       Math: ["calc", "convert"],
       Customization: ["theme", "banner"],
+      Career: ["git"],
       Network: ["curl", "hostname", "whoami"],
       "About me": ["resume", "projects", "repo", "home"],
       Contact: ["email", "github", "linkedin", "telegram", "instagram"],
@@ -174,6 +176,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
 
     return weather.text();
   },
+  git,
   exit: () => {
     return "Please close the tab to exit.";
   },
