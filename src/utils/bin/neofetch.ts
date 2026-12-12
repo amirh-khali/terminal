@@ -1,6 +1,6 @@
 import { formatDistanceToNow } from 'date-fns';
 import packageJson from '../../../package.json';
-import themes from '../../../themes.json';
+import { currentTheme } from '../currentTheme';
 
 const macos = `
                     'c.
@@ -86,8 +86,7 @@ const getPlatform = (): 'Unknown' | 'Windows' | 'MacOS' | 'Linux' => {
 
 const getMainColor = () => {
   const platform = getPlatform();
-  const themeName = localStorage.getItem('theme');
-  const theme = themes.find((theme) => theme.name.toLowerCase() === themeName);
+  const theme = currentTheme();
 
   switch (platform) {
     case 'MacOS':
@@ -119,7 +118,7 @@ const getInfo = () => {
     localStorage.getItem('visitedAt') || new Date().toString(),
   );
   const hostname = window.location.hostname;
-  const theme = localStorage.getItem('theme');
+  const theme = currentTheme().name;
   const resolution = `${window.screen.availWidth}x${window.screen.availHeight}`;
   const packages = Object.keys(packageJson.dependencies);
   const devPackages = Object.keys(packageJson.devDependencies);
@@ -153,7 +152,7 @@ export const neofetch = async (args?: string[]): Promise<string> => {
   return `
   <table>
     <tr>
-      <td>${art}</td>
+      <td class="neofetch-art">${art}</td>
       <td>${info}</td>
     <tr>
   </table>

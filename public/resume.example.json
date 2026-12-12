@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json",
+  "basics": {
+    "name": "Jane Doe",
+    "label": "Software Engineer",
+    "email": "jane@example.com",
+    "url": "https://example.com",
+    "summary": "Example data. Point `resumeUrl` in config.json at your own JSON Resume file."
+  },
+  "work": [
+    {
+      "name": "Acme Corp",
+      "url": "https://example.com",
+      "position": "Software Engineer",
+      "startDate": "2021-01",
+      "highlights": ["Built **something great** for [Acme](https://example.com)."],
+      "keywords": ["TypeScript", "Node.js"]
+    }
+  ],
+  "education": [],
+  "skills": [],
+  "projects": []
+}

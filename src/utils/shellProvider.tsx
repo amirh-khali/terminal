@@ -2,6 +2,10 @@ import React, { useEffect } from 'react';
 import { History } from '../interfaces/history';
 import * as bin from './bin';
 import { trex } from './bin';
+import { openTrexWindow } from './trexGame';
+import { currentTheme } from './currentTheme';
+import { openMatrix } from './matrix';
+import { correctCommand } from './correctCommand';
 import { useTheme } from './themeProvider';
 
 interface ShellContextType {
@@ -32,67 +36,19 @@ export const ShellProvider: React.FC<ShellProviderProps> = ({ children }) => {
   const [lastCommandIndex, _setLastCommandIndex] = React.useState<number>(0);
   const [isTrex, setIsTrex] = React.useState<boolean>(false);
   const { theme, setTheme } = useTheme();
-  let score = 0;
 
   useEffect(() => {
     setCommand('banner');
   }, []);
 
-  let dino;
-  let cactus;
-  let scoreText;
-
-  function jump() {
-    if (dino.classList.value != "jump") {
-      dino.classList.add("jump");
-
-      setTimeout(function () {
-        dino.classList.remove("jump");
-      }, 300);
-    }
-  }
-
   useEffect(() => {
-    if (isTrex) {
-
-      dino = document.getElementById("dino");
-      cactus = document.getElementById("cactus");
-      scoreText = document.getElementById("score");
-
-
-      setInterval(function () {
-        score += 1;
-        scoreText.innerHTML = score;
-        // get current dino Y position
-        let dinoTop = parseInt(window.getComputedStyle(dino).getPropertyValue("top"));
-
-        // get current cactus X position
-        let cactusLeft = parseInt(
-          window.getComputedStyle(cactus).getPropertyValue("left")
-        );
-
-        // detect collision
-        if (cactusLeft < 50 && cactusLeft > 0 && dinoTop >= 180) {
-          setIsTrex(false);
-          changeHistory("Game Over!, Score : " + score);
-        }
-      }, 10);
-
-      document.addEventListener("keydown", function (event) {
-        if (event.key == " " || event.code == "Space" || event.keyCode == 32)
-          jump();
-      });
-
-      document.addEventListener("keydown", function (event) {
-        if (event.key === 'x' && event.ctrlKey && isTrex) {
-          setIsTrex(false);
-          changeHistory("Game Over!, Score : " + score);
-        }
-      });
-
-    }
-
-  }, [isTrex])
+    if (!isTrex) return;
+    const theme = currentTheme();
+    return openTrexWindow(theme.yellow, theme.background, (score, hi) => {
+      setIsTrex(false);
+      changeHistory(`Game Over! Score: ${score} | HI: ${hi}`);
+    });
+  }, [isTrex]);
 
   useEffect(() => {
     if (!init) {
@@ -147,6 +103,24 @@ export const ShellProvider: React.FC<ShellProviderProps> = ({ children }) => {
         setHistory(trex());
         setIsTrex(true)
         break;
+      case 'fuck': {
+        const previous = history[history.length - 1]?.command || '';
+        const known = [...Object.keys(bin), 'clear', 'cls'].filter((c) => c !== 'fuck');
+        const fixed = correctCommand(previous, known);
+        if (!fixed) {
+          setHistory(previous ? `No fucks given: nothing close to '${previous}'.` : 'No previous command to fix.');
+          break;
+        }
+        setHistory(`${fixed} [enter]`);
+        setTimeout(() => setCommand(fixed), 400);
+        break;
+      }
+      case 'matrix': {
+        setHistory('Wake up, Neo...');
+        const theme = currentTheme();
+        openMatrix(theme.brightGreen, theme.background, () => undefined);
+        break;
+      }
       case 'theme':
         const output = await bin.theme(args, setTheme);
 

@@ -1,3 +1,4 @@
+import config from '../../config.json';
 import Document, {
   DocumentContext,
   Head,
@@ -92,7 +93,7 @@ class MyDocument extends Document {
           <meta name="msapplication-TileColor" content="#262626" />
           <meta name="msapplication-TileImage" content="/ms-icon-144x144.png" />
           <meta name="theme-color" content="#D79921" />
-          <meta name="description" content="Amirhossein Ahmadi" />
+          <meta name="description" content={`${config.name} - ${config.title}`} />
         </Head>
 
         <body>

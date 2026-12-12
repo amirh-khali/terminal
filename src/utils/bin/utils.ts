@@ -1,5 +1,6 @@
 import * as bin from './index';
 import packageJson from '../../../package.json';
+import config from '../../../config.json';
 
 export const help = async (args: string[]): Promise<string> => {
   const commands = Object.keys(bin).sort().join(', ');
@@ -11,8 +12,11 @@ export const help = async (args: string[]): Promise<string> => {
   echo      - display a line of text
   emacs     - GNU project Emacs editor
   email     - you know what email is ;)
+  fuck      - fix your last mistyped command
   neofetch  - a fast, highly customizable system info script
+  matrix    - follow the white rabbit
   vim       - vi IMproved, a programmer's text editor
+  uptime    - how long I've been shipping code
   weather   - command-line tool to obtain weather conditions and forecasts
   whoami    - print effective userid
   projects  - list of my public projects on GitHub
@@ -48,9 +52,9 @@ export const date = async (args: string[]): Promise<string> => {
 };
 
 export const email = async (args: string[]): Promise<string> => {
-  window.open('mailto:amirh.khali@gmail.com');
+  window.open(`mailto:${packageJson.author.email}`);
 
-  return 'Opening mailto:amirh.khali@gmail.com...';
+  return `Opening mailto:${packageJson.author.email}...`;
 };
 
 export const vim = async (args: string[]): Promise<string> => {
@@ -96,7 +100,7 @@ export const banner = (args?: string[]): string => {
 
 - Who am I?
 
-This is Amirhossein Ahmadi. A Software Engineer.👨‍💻
+This is ${config.name}. A ${config.title}.👨‍💻
 Nice to meet you!
 
 
