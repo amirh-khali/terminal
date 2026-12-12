@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { clearResumeCache, getResume } from '../../src/utils/resume';
 
+vi.mock('../../config.json', () => ({ default: { resumeUrl: '' } }));
+
 const jsonResponse = (body: unknown, ok = true) =>
   ({ ok, status: ok ? 200 : 404, json: async () => body }) as Response;
 
