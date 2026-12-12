@@ -72,6 +72,38 @@ test.describe('Basic Commands', () => {
     await expect(page.locator('main')).toContainText('why use emacs? try \'vim\'');
   });
 
+  test('should cancel the typed line with Ctrl+C', async ({ page }) => {
+    const input = page.locator('#command-input');
+    await input.fill('echo first');
+    await page.keyboard.press('Enter');
+    await input.fill('echo second');
+    await page.keyboard.press('Control+c');
+
+    await expect(page.locator('main')).toContainText('echo second^C');
+    await expect(input).toHaveValue('');
+    await expect(page.locator('main')).not.toContainText(/^second$/m);
+
+    await page.keyboard.press('ArrowUp');
+    await expect(input).toHaveValue('echo first');
+  });
+
+  test('should recall commands after clearing and reloading', async ({ page }) => {
+    const input = page.locator('#command-input');
+    for (const line of ['echo one', 'echo two', 'clear']) {
+      await input.fill(line);
+      await page.keyboard.press('Enter');
+    }
+    await page.keyboard.press('ArrowUp');
+    await expect(input).toHaveValue('echo two');
+
+    await page.reload();
+    await input.click();
+    await page.keyboard.press('ArrowUp');
+    await expect(input).toHaveValue('echo two');
+    await page.keyboard.press('ArrowUp');
+    await expect(input).toHaveValue('echo one');
+  });
+
   test('should handle unknown command', async ({ page }) => {
     await page.locator('#command-input').fill('unknowncommand');
     await page.keyboard.press('Enter');

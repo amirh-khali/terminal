@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { get } from 'svelte/store';
-import { history } from '../../src/stores/history';
+import { commandHistory, history } from '../../src/stores/history';
 import { theme } from '../../src/stores/theme';
 import type { Theme } from '../../src/interfaces/theme';
 import Input from '../../src/components/Input.svelte';
@@ -35,6 +35,7 @@ describe('Input', () => {
 
     theme.set(mockTheme);
     history.set([]);
+    commandHistory.set([]);
   });
 
   it('should render input field', () => {
@@ -49,10 +50,10 @@ describe('Input', () => {
     expect(input).toBeInTheDocument();
   });
 
-  it('should apply theme foreground color', () => {
+  it('should colour the empty prompt like a known command', () => {
     const { container } = render(Input);
     const input = container.querySelector('input');
-    expect(input).toHaveStyle({ color: '#ffffff' });
+    expect(input).toHaveStyle({ color: '#ffff00' });
   });
 
   it('should execute command on Enter key', async () => {
@@ -72,10 +73,7 @@ describe('Input', () => {
   });
 
   it('should navigate history with ArrowUp', async () => {
-    history.set([
-      { command: 'first', outputs: ['output'] },
-      { command: 'second', outputs: ['output'] },
-    ]);
+    commandHistory.set(['first', 'second']);
 
     render(Input);
     const input = screen.getByLabelText('Command input') as HTMLInputElement;
@@ -85,7 +83,7 @@ describe('Input', () => {
   });
 
   it('should navigate history with ArrowDown', async () => {
-    history.set([{ command: 'first', outputs: ['output'] }]);
+    commandHistory.set(['first']);
 
     render(Input);
     const input = screen.getByLabelText('Command input') as HTMLInputElement;
@@ -120,13 +118,64 @@ describe('Input', () => {
     expect(currentHistory).toHaveLength(0);
   });
 
-  it('should cancel the typed command on Ctrl+C', async () => {
+  it('should colour known commands yellow and unknown ones red', async () => {
     render(Input);
     const input = screen.getByLabelText('Command input') as HTMLInputElement;
-    await userEvent.type(input, 'ech');
+    expect(input.style.color).toBe('rgb(255, 255, 0)');
+
+    await userEvent.type(input, 'hel');
+    expect(input.style.color).toBe('rgb(255, 0, 0)');
+
+    await userEvent.type(input, 'p me');
+    expect(input.style.color).toBe('rgb(255, 255, 0)');
+  });
+
+  it('should echo the typed line with ^C on Ctrl+C without running it', async () => {
+    history.set([{ command: 'echo hi', outputs: ['hi'] }]);
+    commandHistory.set(['echo hi']);
+    render(Input);
+    const input = screen.getByLabelText('Command input') as HTMLInputElement;
+    await userEvent.type(input, 'echo bye');
     await fireEvent.keyDown(input, { key: 'c', ctrlKey: true });
 
     expect(input.value).toBe('');
+    expect(get(history).at(-1)).toEqual({ command: 'echo bye', outputs: [], cancelled: true });
+
+    await fireEvent.keyDown(input, { key: 'c', ctrlKey: true });
+    expect(get(history).at(-1)).toEqual({ command: '', outputs: [], cancelled: true });
+
+    await fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(input.value).toBe('echo hi');
+  });
+
+  it('should keep the arrow-key history when the screen is cleared', async () => {
+    render(Input);
+    const input = screen.getByLabelText('Command input') as HTMLInputElement;
+    for (const line of ['echo one', 'echo two', 'clear', 'cls']) {
+      await userEvent.type(input, line);
+      await fireEvent.keyDown(input, { key: 'Enter' });
+    }
+    await fireEvent.keyDown(input, { key: 'l', ctrlKey: true });
+
+    expect(get(history)).toEqual([]);
+    expect(get(commandHistory)).toEqual(['echo one', 'echo two']);
+    expect(localStorage.setItem).toHaveBeenCalledWith('commandHistory', JSON.stringify(['echo one', 'echo two']));
+
+    await fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(input.value).toBe('echo two');
+    await fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(input.value).toBe('echo one');
+  });
+
+  it('should leave Ctrl+C to copy when text is selected', async () => {
+    render(Input);
+    const input = screen.getByLabelText('Command input') as HTMLInputElement;
+    await userEvent.type(input, 'echo');
+    input.setSelectionRange(0, 4);
+    await fireEvent.keyDown(input, { key: 'c', ctrlKey: true });
+
+    expect(input.value).toBe('echo');
+    expect(get(history)).toEqual([]);
   });
 
   it('should not record cls in history', async () => {

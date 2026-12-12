@@ -1,6 +1,6 @@
 <script lang="ts">
   import { afterUpdate, onMount } from 'svelte';
-  import { history } from '../stores/history';
+  import { commandHistory, history } from '../stores/history';
   import { theme } from '../stores/theme';
   import { commands, htmlCommands } from '../utils/commands';
   import { correctCommand } from '../utils/correctCommand';
@@ -9,6 +9,9 @@
   let historyIndex = -1;
 
   let input: HTMLInputElement;
+
+  // Lines cancelled with Ctrl+C stay on screen but, like in bash, are not fixed by `fuck`.
+  $: typed = $history.filter((entry) => !entry.cancelled);
 
   onMount(() => {
     input.focus();
@@ -29,7 +32,7 @@
   });
 
   const fixPreviousCommand = (line: string) => {
-    const previous = $history[$history.length - 1]?.command ?? '';
+    const previous = typed[typed.length - 1]?.command ?? '';
     const known = Object.keys(commands).filter((name) => name !== 'fuck');
     const fixed = correctCommand(previous, known);
     const output = fixed
@@ -47,6 +50,10 @@
 
   const runCommand = async (line: string) => {
     const [commandName, ...args] = line.split(' ');
+
+    if (commandName !== 'clear' && commandName !== 'cls') {
+      $commandHistory = [...$commandHistory, line];
+    }
 
     if (commandName === 'fuck') {
       fixPreviousCommand(line);
@@ -80,11 +87,12 @@
 
       await runCommand(command);
       command = '';
+      historyIndex = -1;
     } else if (event.key === 'ArrowUp') {
-      if (historyIndex < $history.length - 1) {
+      if (historyIndex < $commandHistory.length - 1) {
         historyIndex++;
 
-        command = $history[$history.length - 1 - historyIndex].command;
+        command = $commandHistory[$commandHistory.length - 1 - historyIndex];
       }
 
       event.preventDefault();
@@ -93,7 +101,7 @@
         historyIndex--;
         command =
           historyIndex >= 0
-            ? $history[$history.length - 1 - historyIndex].command
+            ? $commandHistory[$commandHistory.length - 1 - historyIndex]
             : '';
       }
       event.preventDefault();
@@ -107,9 +115,15 @@
       if (autoCompleteCommand) {
         command = autoCompleteCommand;
       }
-    } else if (event.ctrlKey && event.key === 'c' && input.selectionStart === input.selectionEnd) {
+    } else if (
+      event.ctrlKey &&
+      event.key === 'c' &&
+      input.selectionStart === input.selectionEnd &&
+      !window.getSelection()?.toString()
+    ) {
       event.preventDefault();
 
+      $history = [...$history, { command, outputs: [], cancelled: true }];
       command = '';
       historyIndex = -1;
     } else if (event.ctrlKey && event.key === 'l') {
@@ -135,7 +149,7 @@
     aria-label="Command input"
     class="w-full px-2 bg-transparent outline-none"
     type="text"
-    style={`color: ${$theme.foreground}`}
+    style={`color: ${command === '' || Object.keys(commands).includes(command.split(' ')[0]) ? $theme.yellow : $theme.red}`}
     bind:value={command}
     on:keydown={handleKeyDown}
     bind:this={input}

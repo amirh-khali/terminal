@@ -81,6 +81,20 @@ describe('History', () => {
     expect(screen.getByText('Game Over! Score: 3 | HI: 3')).toBeInTheDocument();
   });
 
+  it('should show ^C after a cancelled line', () => {
+    history.set([{ command: 'git sta', outputs: [], cancelled: true }]);
+
+    render(History);
+    expect(screen.getByText('git sta^C')).toBeInTheDocument();
+  });
+
+  it('should keep output lines at normal line height', () => {
+    history.set([{ command: 'banner', outputs: ['a\nb'] }]);
+
+    render(History);
+    expect(screen.getByText(/a\s+b/).style.lineHeight).toBe('normal');
+  });
+
   it('should render html outputs as markup and escape plain ones', () => {
     history.set([
       { command: 'git remote', outputs: ['<a href="https://x.dev">x</a>'], html: true },

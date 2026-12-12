@@ -121,5 +121,5 @@ export const neofetch = (theme: Theme): string => {
     .map(([label, value]) => `<span style="color: ${color}">${label}</span>: ${value}`)
     .join('\n');
 
-  return `<table><tr><td class="hidden sm:table-cell align-top pr-4" style="color: ${color}">${ART[platform]}</td><td class="align-top">${info}</td></tr></table>`;
+  return `<table><tr><td class="hidden sm:table-cell align-middle pr-4" style="color: ${color}">${ART[platform]}</td><td class="align-middle">${info}</td></tr></table>`;
 };
