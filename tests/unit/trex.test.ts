@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import { PHONE_VIEW_WIDTH, startTrex } from '../../src/utils/trex';
+import { DINO_FRAMES, DUCK_HITS, PHONE_VIEW_WIDTH, STAND_HITS, startTrex } from '../../src/utils/trex';
 import { commands } from '../../src/utils/commands';
 import { history } from '../../src/stores/history';
 import { playingTrex } from '../../src/stores/trex';
@@ -90,6 +90,18 @@ describe('trex', () => {
 
     expect(game.score().score).toBeGreaterThan(0);
     game.stop();
+  });
+
+  it('keeps every dino frame the same size, with hit areas inside the sprite', () => {
+    const { duckA, duckB, ...standing } = DINO_FRAMES;
+    const size = (frame: string[]) => [frame[0].length, frame.length, new Set(frame.map((row) => row.length)).size];
+
+    Object.values(standing).forEach((frame) => expect(size(frame)).toEqual([19, 18, 1]));
+    [duckA, duckB].forEach((frame) => expect(size(frame)).toEqual([28, 8, 1]));
+    const inside = (hits: number[][], [w, h]: number[]) =>
+      hits.every(([x, y, hw, hh]) => x >= 0 && y >= 0 && x + hw <= w && y + hh <= h);
+    expect(inside(STAND_HITS, [19, 18])).toBe(true);
+    expect(inside(DUCK_HITS, [28, 8])).toBe(true);
   });
 
   it('zooms in on phones: half the world width at the same on-screen width', () => {

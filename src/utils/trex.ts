@@ -17,45 +17,56 @@ export const VIEW_HEIGHT = H;
 export const DESKTOP_VIEW_WIDTH = W;
 // Phones see half the world width, so everything is drawn twice as large.
 export const PHONE_VIEW_WIDTH = 300;
+// The narrow view leaves less room to react, so phones top out a little slower.
+const PHONE_MAX_SPEED = 11;
 
 type Sprite = string[];
 
-const DINO_BODY: Sprite = [
-  '           ######  ',
-  '          ## ######',
-  '          #########',
-  '          #########',
-  '          #####    ',
+// Original pixel art: chunky head with one eye notch, thick neck and body, short arm, stepped tail.
+const DINO_UPPER: Sprite = [
   '          ######## ',
-  '#        #####     ',
-  '#      #######     ',
-  '##    ########     ',
-  '###  #########     ',
-  '############ #     ',
-  ' ##########        ',
-  '  ########         ',
-  '   ######          ',
-  '    ####           ',
+  '         ##########',
+  '         ## #######',
+  '         ##########',
+  '         ##########',
+  '         ##########',
+  '         #####     ',
+  '#       ########   ',
+  '##     ########    ',
+  '###   ##########   ',
+  '############## ##  ',
+  '#############   #  ',
+  ' ###########       ',
+  '  #########        ',
+  '   ########        ',
 ];
-const DINO_LEGS: Sprite[] = [
-  ['    ## #           ', '    #  ##          ', '    ##             '],
-  ['    #  ##          ', '    ##  #          ', '        ##         '],
+const DINO_DEAD_UPPER: Sprite = DINO_UPPER.map((row, r) =>
+  ({ 1: '         ## # #####', 2: '         ### ######', 3: '         ## # #####', 5: '         ######    ' })[r] ?? row
+);
+const legs = (rows: string[]): Sprite => rows.map((row) => row.padEnd(19));
+const DINO = {
+  runA: [...DINO_UPPER, ...legs(['    ###  ###', '    ##    ####', '    ###'])],
+  runB: [...DINO_UPPER, ...legs(['    ###  ###', '   ####    ##', '           ###'])],
+  jump: [...DINO_UPPER, ...legs(['    ###  ###', '   ####   ####', ''])],
+  stand: [...DINO_UPPER, ...legs(['    ###  ###', '    ##    ##', '    ###   ###'])],
+  dead: [...DINO_DEAD_UPPER, ...legs(['    ###  ###', '    ##    ##', '    ###   ###'])],
+};
+const DUCK_UPPER: Sprite = [
+  '                   ######## ',
+  '##     ############## ######',
+  '############################',
+  ' ###########################',
+  '  ##############  ####      ',
+  '   ###########    ##        ',
 ];
-const DINO_STAND_LEGS: Sprite = ['    #  #           ', '    #  #           ', '    ## ##          '];
-const DINO_DEAD_HEAD = 2;
-
-const DUCK_BODY: Sprite = [
-  '                  ########  ',
-  '#     ############# ####### ',
-  '##################### ######',
-  ' ######################     ',
-  '  ##############   #######  ',
-  '   ############             ',
+const DUCK = [
+  [...DUCK_UPPER, '    ###  ###                ', '    ##    ####              '],
+  [...DUCK_UPPER, '    ###  ###                ', '   ####    ##               '],
 ];
-const DUCK_LEGS: Sprite[] = [
-  ['    ## #                    ', '    #  ##                   '],
-  ['    #  ##                   ', '    ##  #                   '],
-];
+export const DINO_FRAMES = { ...DINO, duckA: DUCK[0], duckB: DUCK[1] };
+// Hit areas in sprite pixels [x, y, w, h]: head, body, legs; the tail tip and arm do not count.
+export const STAND_HITS = [[9, 0, 10, 7], [2, 7, 14, 8], [3, 15, 10, 3]];
+export const DUCK_HITS = [[19, 0, 9, 4], [1, 1, 20, 5], [3, 6, 10, 2]];
 
 const BIRD: Sprite[] = [
   [
@@ -126,19 +137,20 @@ export const startTrex = (
   surface: HTMLElement = canvas,
   viewWidth = W
 ): Game => {
-  // A narrower view zooms in; world motion slows by the same factor so obstacles take as long to arrive.
-  const pace = viewWidth / W;
+  const zoomed = viewWidth < W;
+  const maxSpeed = zoomed ? PHONE_MAX_SPEED : MAX_SPEED;
   const ctx = canvas.getContext('2d')!;
   // Re-run on resize and rotation so the drawing stays crisp at any size and pixel ratio.
+  let scale = 1;
   const fit = () => {
-    const scale = (canvas.clientWidth / viewWidth) * (window.devicePixelRatio || 1);
+    scale = (canvas.clientWidth / viewWidth) * (window.devicePixelRatio || 1);
     canvas.width = Math.round(viewWidth * scale);
     canvas.height = Math.round(H * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.imageSmoothingEnabled = false;
   };
   fit();
-  const isPhone = () => viewWidth < W;
+  const isPhone = () => zoomed;
 
   let audio: AudioContext | null = null;
   const beep = (freq: number, duration: number, type: OscillatorType = 'square', delay = 0) => {
@@ -221,31 +233,21 @@ export const startTrex = (
     obstacles.push({ kind: 'cactus', x: viewWidth, y: GROUND_Y - h, w, h, units, flap: 0 });
   };
 
-  const dinoBox = () => {
-    if (isDucking()) {
-      const { w, h } = spriteSize(DUCK_BODY);
-      return { x: DINO_X, y: GROUND_Y - h - 4, w, h: h + 4 };
-    }
-    const w = DINO_BODY[0].length * PIXEL;
-    const h = (DINO_BODY.length + 3) * PIXEL;
-    return { x: DINO_X, y: GROUND_Y - h - dinoY, w, h };
-  };
+  const dinoTop = () => (isDucking() ? GROUND_Y - DUCK[0].length * PIXEL : GROUND_Y - DINO.stand.length * PIXEL - dinoY);
 
   const collides = (o: Obstacle) => {
-    const d = dinoBox();
-    const inset = 6;
-    return (
-      d.x + inset < o.x + o.w - 2 &&
-      d.x + d.w - inset > o.x + 2 &&
-      d.y + inset < o.y + o.h &&
-      d.y + d.h - 2 > o.y + 2
-    );
+    const top = dinoTop();
+    return (isDucking() ? DUCK_HITS : STAND_HITS).some(([x, y, w, h]) => {
+      const left = DINO_X + x * PIXEL;
+      const upper = top + y * PIXEL;
+      return left < o.x + o.w - 2 && left + w * PIXEL > o.x + 2 && upper < o.y + o.h - 2 && upper + h * PIXEL > o.y + 2;
+    });
   };
 
   const update = (f: number) => {
     if (state !== 'running') return;
 
-    speed = Math.min(MAX_SPEED, speed + ACCELERATION * f);
+    speed = Math.min(maxSpeed, speed + ACCELERATION * f);
     distance += speed * f;
     const newScore = Math.floor(distance * 0.025);
     if (Math.floor(newScore / 100) > Math.floor(score / 100)) {
@@ -266,20 +268,20 @@ export const startTrex = (
     }
 
     legTick += f;
-    groundOffset = (groundOffset + speed * pace * f) % 24;
+    groundOffset = (groundOffset + speed * f) % 24;
     clouds.forEach((c) => (c.x -= 0.4 * f));
     clouds = clouds.filter((c) => c.x > -60);
     if (clouds.length < 3 && Math.random() < 0.005 * f) clouds.push({ x: viewWidth, y: rand(15, 70) });
 
     obstacles.forEach((o) => {
-      o.x -= (o.kind === 'bird' ? speed + 0.8 : speed) * pace * f;
+      o.x -= (o.kind === 'bird' ? speed + 0.8 : speed) * f;
       if (o.kind === 'bird') o.flap += f;
     });
     obstacles = obstacles.filter((o) => o.x + o.w > 0);
 
     const lastObstacle = obstacles[obstacles.length - 1];
     const framesApart = Math.max(42, 110 - score * 0.06) * rand(0.8, 1.3);
-    const gap = Math.max(framesApart * speed, 140) * pace;
+    const gap = Math.max(framesApart * speed, 140);
     if (!lastObstacle || lastObstacle.x + lastObstacle.w < viewWidth - gap) spawnObstacle();
 
     const targetNight = Math.floor(score / NIGHT_EVERY) % 2;
@@ -296,55 +298,54 @@ export const startTrex = (
     }
   };
 
-  const drawSprite = (sprite: Sprite, x: number, y: number, rowOffset = 0) => {
-    sprite.forEach((row, r) => {
-      for (let c = 0; c < row.length; c++) {
-        if (row[c] === '#') ctx.fillRect(x + c * PIXEL, y + (r + rowOffset) * PIXEL, PIXEL, PIXEL);
-      }
-    });
+  // Sprites, cacti and the ground are filled with edges snapped to device pixels, so they stay crisp at any zoom.
+  const snapped = (draw: () => void) => {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    draw();
+    ctx.restore();
+  };
+  const block = (x: number, y: number, w: number, h: number) => {
+    const [x0, y0, x1, y1] = [x, y, x + w, y + h].map((v) => Math.round(v * scale));
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   };
 
-  const drawCactus = (o: Obstacle) => {
+  const drawSprite = (sprite: Sprite, x: number, y: number) =>
+    snapped(() =>
+      sprite.forEach((row, r) => {
+        for (let c = 0; c < row.length; c++) {
+          if (row[c] === '#') block(x + c * PIXEL, y + r * PIXEL, PIXEL, PIXEL);
+        }
+      })
+    );
+
+  const drawCactus = (o: Obstacle) => snapped(() => {
     let x = o.x;
     o.units.forEach(({ w, h }) => {
       const trunk = Math.round(w * 0.4);
       const tx = x + (w - trunk) / 2;
       const top = GROUND_Y - h;
-      ctx.fillRect(tx, top, trunk, h);
-      ctx.fillRect(x, top + h * 0.3, 3, h * 0.3);
-      ctx.fillRect(x, top + h * 0.55, tx - x, 3);
-      ctx.fillRect(x + w - 3, top + h * 0.2, 3, h * 0.3);
-      ctx.fillRect(tx + trunk, top + h * 0.45, x + w - tx - trunk, 3);
+      block(tx, top, trunk, h);
+      block(x, top + h * 0.3, 4, h * 0.3);
+      block(x, top + h * 0.55, tx - x, 4);
+      block(x + w - 4, top + h * 0.2, 4, h * 0.3);
+      block(tx + trunk, top + h * 0.45, x + w - tx - trunk, 4);
       x += w + 2;
     });
-  };
+  });
 
   const drawDino = () => {
     const legFrame = Math.floor(legTick / 6) % 2;
-    if (isDucking()) {
-      const { h } = spriteSize(DUCK_BODY);
-      const y = GROUND_Y - h - 4;
-      drawSprite(DUCK_BODY, DINO_X, y);
-      drawSprite(DUCK_LEGS[legFrame], DINO_X, y, DUCK_BODY.length);
-      return;
-    }
-    const y = GROUND_Y - (DINO_BODY.length + 3) * PIXEL - dinoY;
-    drawSprite(DINO_BODY, DINO_X, y);
-    const legs = state === 'running' && onGround() ? DINO_LEGS[legFrame] : DINO_STAND_LEGS;
-    drawSprite(legs, DINO_X, y, DINO_BODY.length);
-    if (state === 'over') {
-      const eyeX = DINO_X + 12 * PIXEL;
-      const eyeY = y + (DINO_DEAD_HEAD - 1) * PIXEL;
-      ctx.clearRect(eyeX - PIXEL, eyeY - PIXEL, PIXEL * 3, PIXEL * 3);
-      ctx.fillStyle = mix(bgHex, fgHex, night);
-      ctx.fillRect(eyeX - PIXEL, eyeY - PIXEL, PIXEL * 3, PIXEL * 3);
-      ctx.fillStyle = mix(fgHex, bgHex, night);
-      ctx.fillRect(eyeX - PIXEL, eyeY - PIXEL, PIXEL, PIXEL);
-      ctx.fillRect(eyeX + PIXEL, eyeY - PIXEL, PIXEL, PIXEL);
-      ctx.fillRect(eyeX, eyeY, PIXEL, PIXEL);
-      ctx.fillRect(eyeX - PIXEL, eyeY + PIXEL, PIXEL, PIXEL);
-      ctx.fillRect(eyeX + PIXEL, eyeY + PIXEL, PIXEL, PIXEL);
-    }
+    const frame = isDucking()
+      ? DUCK[legFrame]
+      : state === 'over'
+        ? DINO.dead
+        : !onGround()
+          ? DINO.jump
+          : state === 'running'
+            ? [DINO.runA, DINO.runB][legFrame]
+            : DINO.stand;
+    drawSprite(frame, DINO_X, dinoTop());
   };
 
   const drawCloud = (c: Cloud) => {
@@ -369,7 +370,7 @@ export const startTrex = (
 
     clouds.forEach(drawCloud);
 
-    ctx.fillRect(0, GROUND_Y, viewWidth, 1);
+    snapped(() => block(0, GROUND_Y, viewWidth, 1));
     for (let x = -groundOffset; x < viewWidth; x += 24) {
       ctx.fillRect(x + 3, GROUND_Y + 4, 2, 1);
       ctx.fillRect(x + 14, GROUND_Y + 7, 3, 1);
