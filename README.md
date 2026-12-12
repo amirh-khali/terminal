@@ -128,6 +128,31 @@ theme ls           # List all themes
 theme set gruvboxdark  # Set a specific theme
 ```
 
+## Use your own resume data
+
+Commands that talk about you read a [JSON Resume](https://jsonresume.org/schema) document.
+Out of the box they use the sample data in `public/resume.example.json` ("Jane Doe"), so the terminal works offline and in fresh forks.
+
+Point `resumeUrl` in `config.json` at your own document:
+
+```json
+{
+  "resumeUrl": "https://gist.githubusercontent.com/<user>/<gist-id>/raw/resume.json"
+}
+```
+
+- **GitHub Gist**: create a gist named `resume.json` and use its raw URL (drop the commit hash from the URL to always get the latest revision). This is also what the [JSON Resume registry](https://jsonresume.org/getting-started) uses.
+- **Your own site**: publish `resume.json` next to your website, e.g. `https://you.github.io/resume.json`. The server must allow cross-origin requests (GitHub Pages does).
+- **Local file**: replace `public/resume.example.json` with your data and leave `resumeUrl` empty.
+
+For local development you can override the URL without touching `config.json`:
+
+```bash
+VITE_RESUME_URL=http://localhost:8080/resume.json npm run dev
+```
+
+The document is fetched once per page load. If it can't be loaded, the bundled example is used instead.
+
 ## Available Commands
 
 Type `help` to see all available commands.
