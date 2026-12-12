@@ -4,6 +4,8 @@ const GLYPHS = 'アイウエオカキクケコサシスセソタチツテトナ�
 const SIZE = 16;
 const REVEAL_AFTER = 3500;
 const FADE_IN = 1500;
+// Cells this far behind a head are wiped to the solid background; the alpha fade alone leaves faint ghosts.
+const TRAIL = 24;
 
 type MatrixColors = Pick<Theme, 'green' | 'brightGreen' | 'foreground' | 'background'>;
 
@@ -36,7 +38,7 @@ export const matrixColors = ({ green, brightGreen, foreground, background }: Mat
     title: foreground,
     background,
     fade: `rgba(${r}, ${g}, ${b}, 0.08)`,
-    box: `rgba(${r}, ${g}, ${b}, 0.85)`,
+    box: background,
   };
 };
 
@@ -64,6 +66,7 @@ export const openMatrix = (
   ctx.scale(dpr, dpr);
 
   const drops = Array.from({ length: Math.ceil(width / SIZE) }, () => Math.random() * -50);
+  const tails = drops.map((y) => y - TRAIL);
   const started = performance.now();
   let frameId = 0;
   let closed = false;
@@ -90,12 +93,19 @@ export const openMatrix = (
     ctx.font = `${SIZE}px 'Cascadia Code', monospace`;
     const glyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
     drops.forEach((y, i) => {
-      // The previous head turns into rain, the new head is drawn bright.
+      // The previous head turns into rain (its cell cleared first so glyphs do not stack), the new head is drawn bright.
+      ctx.fillStyle = background;
+      ctx.fillRect(i * SIZE, (y - 2) * SIZE + 2, SIZE, SIZE + 2);
       ctx.fillStyle = colors.rain;
       ctx.fillText(glyph(), i * SIZE, (y - 1) * SIZE);
       ctx.fillStyle = colors.head;
       ctx.fillText(glyph(), i * SIZE, y * SIZE);
       drops[i] = y * SIZE > height && Math.random() > 0.975 ? 0 : y + 1;
+
+      ctx.fillStyle = background;
+      ctx.fillRect(i * SIZE, (tails[i] - 1) * SIZE - SIZE / 2, SIZE, SIZE * 2);
+      // Once an old trail is gone, follow the column's new head.
+      tails[i] = tails[i] * SIZE > height + SIZE ? drops[i] - TRAIL : tails[i] + 1;
     });
 
     const elapsed = now - started;

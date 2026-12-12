@@ -74,14 +74,14 @@ describe('openMatrix', () => {
     expect(fillText).toHaveBeenCalledWith('JANE DOE', expect.anything(), expect.anything(), expect.anything());
   });
 
-  it('takes its colours from the theme and fades to the theme background', () => {
+  it('takes its colours from the theme, fades to its background and puts the name on a solid box', () => {
     expect(matrixColors(dark)).toEqual({
       rain: '#00ff00',
       head: '#aaffaa',
       title: '#dddddd',
       background: '#000000',
       fade: 'rgba(0, 0, 0, 0.08)',
-      box: 'rgba(0, 0, 0, 0.85)',
+      box: '#000000',
     });
   });
 
