@@ -13,6 +13,7 @@ const ACCELERATION = 0.001;
 const BIRD_MIN_SCORE = 450;
 const NIGHT_EVERY = 700;
 const HI_KEY = 'trex-hi';
+export const ASPECT_RATIO = `${W} / ${H}`;
 
 type Sprite = string[];
 
@@ -118,14 +119,20 @@ export const startTrex = (
   canvas: HTMLCanvasElement,
   fgHex: string,
   bgHex: string,
-  onExit: (score: number, hi: number) => void
+  onExit: (score: number, hi: number) => void,
+  surface: HTMLElement = canvas
 ): Game => {
-  const scale = (canvas.clientWidth / W) * (window.devicePixelRatio || 1);
-  canvas.width = Math.round(W * scale);
-  canvas.height = Math.round(H * scale);
   const ctx = canvas.getContext('2d')!;
-  ctx.scale(scale, scale);
-  ctx.imageSmoothingEnabled = false;
+  // Re-run on resize and rotation so the drawing stays crisp at any size and pixel ratio.
+  const fit = () => {
+    const scale = (canvas.clientWidth / W) * (window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * scale);
+    canvas.height = Math.round(H * scale);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+  };
+  fit();
+  const isPhone = () => window.innerWidth < 640;
 
   let audio: AudioContext | null = null;
   const beep = (freq: number, duration: number, type: OscillatorType = 'square', delay = 0) => {
@@ -378,12 +385,12 @@ export const startTrex = (
 
     ctx.textAlign = 'center';
     if (state === 'waiting') {
-      ctx.fillText('Press SPACE / ↑ or tap to start  ·  ↓ to duck  ·  Esc to close', W / 2, 60);
+      ctx.fillText(isPhone() ? 'Tap to start' : 'Press SPACE / ↑ to start  ·  ↓ to duck  ·  Esc to exit', W / 2, 60);
     } else if (state === 'over') {
       ctx.font = '16px CascadiaCode, monospace';
       ctx.fillText('G A M E   O V E R', W / 2, 60);
       ctx.font = '11px CascadiaCode, monospace';
-      ctx.fillText('SPACE / tap to restart  ·  Esc to close', W / 2, 82);
+      ctx.fillText(isPhone() ? 'Tap to play again' : 'SPACE to play again  ·  Esc to exit', W / 2, 82);
     }
   };
 
@@ -417,6 +424,7 @@ export const startTrex = (
     if (e.key === 'ArrowDown') duckHeld = false;
   };
   const touchStart = (e: TouchEvent) => {
+    if ((e.target as Element).closest?.('button')) return;
     e.preventDefault();
     jumpHeld = true;
     jump();
@@ -429,72 +437,18 @@ export const startTrex = (
     cancelAnimationFrame(raf);
     window.removeEventListener('keydown', keyDown);
     window.removeEventListener('keyup', keyUp);
-    canvas.removeEventListener('touchstart', touchStart);
-    canvas.removeEventListener('touchend', touchEnd);
+    window.removeEventListener('resize', fit);
+    surface.removeEventListener('touchstart', touchStart);
+    surface.removeEventListener('touchend', touchEnd);
     audio?.close().catch(() => undefined);
   };
 
   window.addEventListener('keydown', keyDown);
   window.addEventListener('keyup', keyUp);
-  canvas.addEventListener('touchstart', touchStart, { passive: false });
-  canvas.addEventListener('touchend', touchEnd);
+  window.addEventListener('resize', fit);
+  surface.addEventListener('touchstart', touchStart, { passive: false });
+  surface.addEventListener('touchend', touchEnd);
   raf = requestAnimationFrame(loop);
 
   return { stop, score: () => ({ score, hi }) };
-};
-
-export const openTrex = (
-  fgHex: string,
-  bgHex: string,
-  onExit: (score: number, hi: number) => void
-): (() => void) => {
-  const previousFocus = document.activeElement as HTMLElement | null;
-  const overlay = document.createElement('div');
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-label', 'trex game');
-  overlay.style.cssText =
-    'position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65);';
-  const panel = document.createElement('div');
-  panel.style.cssText = `position:relative;box-sizing:border-box;width:min(92vw,1100px);padding:36px 16px 16px;background:${bgHex};border:1px solid ${fgHex};border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.6);`;
-  const closeButton = document.createElement('button');
-  closeButton.textContent = '×';
-  closeButton.setAttribute('aria-label', 'Close game');
-  closeButton.style.cssText = `position:absolute;top:4px;right:10px;background:none;border:0;color:${fgHex};font-size:24px;line-height:1;cursor:pointer;`;
-  const title = document.createElement('div');
-  title.textContent = 'trex';
-  title.style.cssText = `position:absolute;top:10px;left:16px;color:${fgHex};font-size:12px;opacity:.7;`;
-  const canvas = document.createElement('canvas');
-  canvas.style.cssText = `display:block;width:100%;aspect-ratio:${W}/${H};touch-action:none;`;
-  panel.append(title, closeButton, canvas);
-  overlay.append(panel);
-  document.body.append(overlay);
-  previousFocus?.blur();
-
-  let finished = false;
-  const finish = (score: number, hi: number) => {
-    if (finished) {
-      return;
-    }
-
-    finished = true;
-    game.stop();
-    overlay.remove();
-    previousFocus?.focus();
-    onExit(score, hi);
-  };
-  const game = startTrex(canvas, fgHex, bgHex, finish);
-  const close = () => {
-    const { score, hi } = game.score();
-    finish(score, hi);
-  };
-
-  closeButton.addEventListener('click', close);
-  overlay.addEventListener('click', (event) => event.stopPropagation());
-  overlay.addEventListener('pointerdown', (event) => {
-    if (event.target === overlay) {
-      close();
-    }
-  });
-
-  return close;
 };

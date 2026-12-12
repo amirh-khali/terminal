@@ -1,12 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
-import { openTrex, startTrex } from '../../src/utils/trex';
+import { render, screen, fireEvent } from '@testing-library/svelte';
+import { startTrex } from '../../src/utils/trex';
 import { commands } from '../../src/utils/commands';
 import { history } from '../../src/stores/history';
+import { playingTrex } from '../../src/stores/trex';
+import App from '../../src/App.svelte';
 
 let frame: FrameRequestCallback = () => {};
 const fillText = vi.fn();
-const overlay = () => document.querySelector('[role="dialog"]');
+const game = () => document.querySelector('[aria-label="trex game"]');
 const key = (type: 'keydown' | 'keyup', init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent(type, init));
 const tick = (ms = 16) => frame(performance.now() + ms);
 
@@ -27,37 +30,52 @@ describe('trex', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens a modal that closes on Escape and reports the score', () => {
-    const onExit = vi.fn();
-    openTrex('#fff', '#000', onExit);
-    expect(overlay()).not.toBeNull();
+  it('plays inside the terminal and comes back on Escape with history intact', async () => {
+    history.set([{ command: 'echo hi', outputs: ['hi'] }]);
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const push = vi.spyOn(window.history, 'pushState');
+    render(App);
+    const input = screen.getByLabelText('Command input') as HTMLInputElement;
+    input.value = 'trex';
+    await fireEvent.input(input);
+    await fireEvent.keyDown(input, { key: 'Enter' });
+    await vi.waitFor(() => expect(game()).not.toBeNull());
+
+    expect(get(playingTrex)).toBe(true);
+    expect(push).toHaveBeenCalledWith({ trex: true }, '');
+    expect(input.closest('.hidden')).not.toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
 
     key('keydown', { key: 'Escape' });
+    await vi.waitFor(() => expect(game()).toBeNull());
 
-    expect(overlay()).toBeNull();
-    expect(onExit).toHaveBeenCalledWith(0, 0);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(input.closest('.hidden')).toBeNull();
+    expect(get(history)).toEqual([
+      { command: 'echo hi', outputs: ['hi'] },
+      { command: 'trex', outputs: ['Starting trex... (Esc or ✕ exit to leave)', 'Game Over! Score: 0 | HI: 0'], html: false },
+    ]);
   });
 
-  it('closes on Ctrl+X, the close button and a click outside', () => {
-    const onExit = vi.fn();
-    openTrex('#fff', '#000', onExit);
-    key('keydown', { key: 'x', ctrlKey: true });
+  it('exits with the exit button, and on browser back without going back twice', async () => {
+    history.set([]);
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    render(App);
 
-    openTrex('#fff', '#000', onExit);
-    (document.querySelector('button[aria-label="Close game"]') as HTMLButtonElement).click();
+    playingTrex.set(true);
+    await vi.waitFor(() => expect(game()).not.toBeNull());
+    (screen.getByRole('button', { name: 'Exit game' }) as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(game()).toBeNull());
+    expect(back).toHaveBeenCalledTimes(1);
 
-    openTrex('#fff', '#000', onExit);
-    overlay()!.dispatchEvent(new Event('pointerdown'));
-
-    expect(onExit).toHaveBeenCalledTimes(3);
-    expect(overlay()).toBeNull();
-  });
-
-  it('does not close when clicking inside the game', () => {
-    openTrex('#fff', '#000', vi.fn());
-    document.querySelector('canvas')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-
-    expect(overlay()).not.toBeNull();
+    playingTrex.set(true);
+    await vi.waitFor(() => expect(game()).not.toBeNull());
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await vi.waitFor(() => expect(game()).toBeNull());
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(get(history)).toEqual([
+      { command: 'trex', outputs: ['Game Over! Score: 0 | HI: 0', 'Game Over! Score: 0 | HI: 0'] },
+    ]);
   });
 
   it('shows the start screen, then runs and scores', () => {
@@ -85,17 +103,5 @@ describe('trex', () => {
     expect(fillText).toHaveBeenCalledWith('G A M E   O V E R', expect.anything(), expect.anything());
     expect(localStorage.setItem).toHaveBeenCalledWith('trex-hi', String(game.score().hi));
     game.stop();
-  });
-
-  it('appends the final score to the trex history entry', () => {
-    history.set([]);
-    const output = commands.trex([]);
-    history.update((entries) => [...entries, { command: 'trex', outputs: [output as string] }]);
-
-    key('keydown', { key: 'Escape' });
-
-    expect(get(history)).toEqual([
-      { command: 'trex', outputs: ['Starting trex... (Esc, × or click outside to close)', 'Game Over! Score: 0 | HI: 0'] }
-    ]);
   });
 });

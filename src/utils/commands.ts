@@ -11,7 +11,7 @@ import { neofetch } from "./neofetch";
 import { git } from "./git";
 import { getResume } from "./resume";
 import { openMatrix } from "./matrix";
-import { openTrex } from "./trex";
+import { playingTrex } from "../stores/trex";
 
 export const htmlCommands = ["neofetch", "projects", "git"];
 
@@ -203,20 +203,9 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
     return "Wake up, Neo...";
   },
   trex: () => {
-    const { yellow, background } = get(theme);
+    playingTrex.set(true);
 
-    openTrex(yellow, background, (score, hi) => {
-      history.update((entries) => {
-        const last = entries[entries.length - 1];
-        const output = `Game Over! Score: ${score} | HI: ${hi}`;
-
-        return last?.command === "trex"
-          ? [...entries.slice(0, -1), { ...last, outputs: [...last.outputs, output] }]
-          : [...entries, { command: "trex", outputs: [output] }];
-      });
-    });
-
-    return "Starting trex... (Esc, × or click outside to close)";
+    return "Starting trex... (Esc or ✕ exit to leave)";
   },
   banner: () => `
 ██╗  ██╗██╗██╗██╗
