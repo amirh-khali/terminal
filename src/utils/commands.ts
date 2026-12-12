@@ -1,10 +1,12 @@
 import packageJson from "../../package.json";
 import themes from "../../themes.json";
+import { get } from "svelte/store";
 import { history } from "../stores/history";
 import { theme } from "../stores/theme";
 import { CalcError, evaluate } from "./calc";
 import { convert, listSupportedUnits } from "./convert";
 import { todoManager } from "./todo";
+import { openTrex } from "./trex";
 
 const hostname = window.location.hostname;
 
@@ -17,7 +19,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
       Customization: ["theme", "banner"],
       Network: ["curl", "hostname", "whoami"],
       Contact: ["email", "repo", "donate"],
-      Fun: ["echo", "sudo", "vi", "vim", "emacs"],
+      Fun: ["echo", "sudo", "vi", "vim", "emacs", "trex"],
     };
 
     let output = "Available commands:\n\n";
@@ -119,6 +121,22 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
     const weather = await fetch(`https://wttr.in/${city}?ATm`);
 
     return weather.text();
+  },
+  trex: () => {
+    const { yellow, background } = get(theme);
+
+    openTrex(yellow, background, (score, hi) => {
+      history.update((entries) => {
+        const last = entries[entries.length - 1];
+        const output = `Game Over! Score: ${score} | HI: ${hi}`;
+
+        return last?.command === "trex"
+          ? [...entries.slice(0, -1), { ...last, outputs: [...last.outputs, output] }]
+          : [...entries, { command: "trex", outputs: [output] }];
+      });
+    });
+
+    return "Starting trex... (Esc, × or click outside to close)";
   },
   exit: () => {
     return "Please close the tab to exit.";
