@@ -3,7 +3,7 @@
   let hostname = window.location.hostname;
 </script>
 
-<h1 class="font-bold flex">
+<h1 class="font-bold flex shrink-0 whitespace-nowrap">
   <span style={`color: ${$theme.yellow};`}>guest</span>
   <span style={`color: ${$theme.white}`}>@</span>
   <span style={`color: ${$theme.green}`}>{hostname}</span>
