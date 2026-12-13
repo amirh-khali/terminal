@@ -19,54 +19,56 @@ export const DESKTOP_VIEW_WIDTH = W;
 export const PHONE_VIEW_WIDTH = 300;
 // The narrow view leaves less room to react, so phones top out a little slower.
 const PHONE_MAX_SPEED = 11;
+// Phones run the world at 3/4 pace: half felt too slow, full pace too hard on the small view.
+const PHONE_PACE = 0.75;
 
 type Sprite = string[];
 
-// Original pixel art: chunky head with one eye notch, thick neck and body, short arm, stepped tail.
-const DINO_UPPER: Sprite = [
+const DINO_BODY: Sprite = [
+  '           ######  ',
+  '          ## ######',
+  '          #########',
+  '          #########',
+  '          #####    ',
   '          ######## ',
-  '         ##########',
-  '         ## #######',
-  '         ##########',
-  '         ##########',
-  '         ##########',
-  '         #####     ',
-  '#       ########   ',
-  '##     ########    ',
-  '###   ##########   ',
-  '############## ##  ',
-  '#############   #  ',
-  ' ###########       ',
-  '  #########        ',
-  '   ########        ',
+  '#        #####     ',
+  '#      #######     ',
+  '##    ########     ',
+  '###  #########     ',
+  '############ #     ',
+  ' ##########        ',
+  '  ########         ',
+  '   ######          ',
+  '    ####           ',
 ];
-const DINO_DEAD_UPPER: Sprite = DINO_UPPER.map((row, r) =>
-  ({ 1: '         ## # #####', 2: '         ### ######', 3: '         ## # #####', 5: '         ######    ' })[r] ?? row
+// Same body with an x for the eye.
+const DINO_DEAD_BODY: Sprite = DINO_BODY.map(
+  (row, r) => ({ 0: '           # ####  ', 1: '          # # #####', 2: '          ## ######' })[r] ?? row
 );
-const legs = (rows: string[]): Sprite => rows.map((row) => row.padEnd(19));
+const STAND_LEGS = ['    #  #           ', '    #  #           ', '    ## ##          '];
 const DINO = {
-  runA: [...DINO_UPPER, ...legs(['    ###  ###', '    ##    ####', '    ###'])],
-  runB: [...DINO_UPPER, ...legs(['    ###  ###', '   ####    ##', '           ###'])],
-  jump: [...DINO_UPPER, ...legs(['    ###  ###', '   ####   ####', ''])],
-  stand: [...DINO_UPPER, ...legs(['    ###  ###', '    ##    ##', '    ###   ###'])],
-  dead: [...DINO_DEAD_UPPER, ...legs(['    ###  ###', '    ##    ##', '    ###   ###'])],
+  runA: [...DINO_BODY, '    ## #           ', '    #  ##          ', '    ##             '],
+  runB: [...DINO_BODY, '    #  ##          ', '    ##  #          ', '        ##         '],
+  jump: [...DINO_BODY, ...STAND_LEGS],
+  stand: [...DINO_BODY, ...STAND_LEGS],
+  dead: [...DINO_DEAD_BODY, ...STAND_LEGS],
 };
-const DUCK_UPPER: Sprite = [
-  '                   ######## ',
-  '##     ############## ######',
-  '############################',
-  ' ###########################',
-  '  ##############  ####      ',
-  '   ###########    ##        ',
+const DUCK_BODY: Sprite = [
+  '                  ########  ',
+  '#     ############# ####### ',
+  '##################### ######',
+  ' ######################     ',
+  '  ##############   #######  ',
+  '   ############             ',
 ];
 const DUCK = [
-  [...DUCK_UPPER, '    ###  ###                ', '    ##    ####              '],
-  [...DUCK_UPPER, '    ###  ###                ', '   ####    ##               '],
+  [...DUCK_BODY, '    ## #                    ', '    #  ##                   '],
+  [...DUCK_BODY, '    #  ##                   ', '    ##  #                   '],
 ];
 export const DINO_FRAMES = { ...DINO, duckA: DUCK[0], duckB: DUCK[1] };
 // Hit areas in sprite pixels [x, y, w, h]: head, body, legs; the tail tip and arm do not count.
-export const STAND_HITS = [[9, 0, 10, 7], [2, 7, 14, 8], [3, 15, 10, 3]];
-export const DUCK_HITS = [[19, 0, 9, 4], [1, 1, 20, 5], [3, 6, 10, 2]];
+export const STAND_HITS = [[10, 0, 9, 5], [1, 5, 13, 9], [4, 14, 6, 4]];
+export const DUCK_HITS = [[18, 0, 10, 4], [1, 1, 22, 5], [4, 6, 6, 2]];
 
 const BIRD: Sprite[] = [
   [
@@ -139,6 +141,7 @@ export const startTrex = (
 ): Game => {
   const zoomed = viewWidth < W;
   const maxSpeed = zoomed ? PHONE_MAX_SPEED : MAX_SPEED;
+  const pace = zoomed ? PHONE_PACE : 1;
   const ctx = canvas.getContext('2d')!;
   // Re-run on resize and rotation so the drawing stays crisp at any size and pixel ratio.
   let scale = 1;
@@ -268,20 +271,20 @@ export const startTrex = (
     }
 
     legTick += f;
-    groundOffset = (groundOffset + speed * f) % 24;
+    groundOffset = (groundOffset + speed * pace * f) % 24;
     clouds.forEach((c) => (c.x -= 0.4 * f));
     clouds = clouds.filter((c) => c.x > -60);
     if (clouds.length < 3 && Math.random() < 0.005 * f) clouds.push({ x: viewWidth, y: rand(15, 70) });
 
     obstacles.forEach((o) => {
-      o.x -= (o.kind === 'bird' ? speed + 0.8 : speed) * f;
+      o.x -= (o.kind === 'bird' ? speed + 0.8 : speed) * pace * f;
       if (o.kind === 'bird') o.flap += f;
     });
     obstacles = obstacles.filter((o) => o.x + o.w > 0);
 
     const lastObstacle = obstacles[obstacles.length - 1];
     const framesApart = Math.max(42, 110 - score * 0.06) * rand(0.8, 1.3);
-    const gap = Math.max(framesApart * speed, 140);
+    const gap = Math.max(framesApart * speed, 140) * pace;
     if (!lastObstacle || lastObstacle.x + lastObstacle.w < viewWidth - gap) spawnObstacle();
 
     const targetNight = Math.floor(score / NIGHT_EVERY) % 2;
