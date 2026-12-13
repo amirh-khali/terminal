@@ -1,6 +1,7 @@
 # [My Personal Terminal](https://amirh-khali.github.io/terminal)
 
 A terminal style website that shows my projects, resume, contact infos and contains some basic terminal commands and easter eggs :D
+Built on [m4tt72/terminal](https://github.com/m4tt72/terminal) (Svelte 4, TypeScript, Vite, Tailwind CSS).
 Want your own? See [Fork it and make it yours](#fork-it-and-make-it-yours).
 
 ![screenshot](/docs/screenshot.jpg)
@@ -8,42 +9,33 @@ Want your own? See [Fork it and make it yours](#fork-it-and-make-it-yours).
 
 ## Quick Start
 
-1. Install dependencies:
-
 ```bash
-yarn install
+npm install
+npm run dev       # http://localhost:3000
 ```
 
-2. Build the project:
+To develop against a local copy of the website's `resume.json`:
 
 ```bash
-yarn build
+VITE_RESUME_URL=http://localhost:8080/resume.json npm run dev
 ```
 
-3. Run the server:
+## Building and deploying
 
 ```bash
-yarn start
+npm run build     # static site in dist/, served under /terminal/
+npm run preview
 ```
 
-## Local development
+Pushing to `master` deploys `dist/` to GitHub Pages (`.github/workflows/gh-pages.yml`).
+
+## Testing
 
 ```bash
-yarn install
-yarn dev          # http://localhost:3000
+npm run check     # svelte-check
+npm run test      # unit + component tests (Vitest)
+npm run test:e2e  # end-to-end tests (Playwright)
 ```
-
-The terminal runs on its own. Resume data is fetched from `resumeUrl` in `config.json`; if that
-can't be reached (offline, or a fresh fork), it falls back to the bundled
-[`public/resume.example.json`](public/resume.example.json).
-
-To develop against a local copy of the website's `resume.json` instead:
-
-```bash
-NEXT_PUBLIC_RESUME_URL=http://localhost:8080/resume.json yarn dev
-```
-
-(the server hosting that file must send `Access-Control-Allow-Origin`; GitHub Pages does).
 
 ## Configuration
 
@@ -51,9 +43,9 @@ Everything personal lives in two files: `config.json` and the `author` block of 
 
 ```jsonc
 {
-  "name": "Amirhossein Ahmadi",          // banner + page title
+  "name": "Amirhossein Ahmadi",          // banner
   "title": "Software Engineer",          // banner
-  "resumeUrl": "https://amirh-khali.github.io/resume.json",      // JSON Resume data (uptime, ...)
+  "resumeUrl": "https://amirh-khali.github.io/resume.json",      // JSON Resume data (git, uptime)
   "resumePageUrl": "https://amirh-khali.github.io/resume.html",  // what `resume` opens
   "social": {
     "instagram": "khaaliofficial",
@@ -61,27 +53,54 @@ Everything personal lives in two files: `config.json` and the `author` block of 
     "linkedin": "dloneswordsman",
     "telegram": "DLoneSwordsman"
   },
-  "theme": "amirh",                      // any name from themes.json
+  "theme": "amirh",                      // default theme, any name from themes.json
   "border": true
 }
 ```
 
+## Use your own resume data
+
+Commands that talk about you read a [JSON Resume](https://jsonresume.org/schema) document.
+Out of the box they use the sample data in `public/resume.example.json` ("Jane Doe"), so the terminal works offline and in fresh forks.
+
+Point `resumeUrl` in `config.json` at your own document:
+
+```json
+{
+  "resumeUrl": "https://gist.githubusercontent.com/<user>/<gist-id>/raw/resume.json"
+}
+```
+
+- **GitHub Gist**: create a gist named `resume.json` and use its raw URL (drop the commit hash from the URL to always get the latest revision). This is also what the [JSON Resume registry](https://jsonresume.org/getting-started) uses.
+- **Your own site**: publish `resume.json` next to your website, e.g. `https://you.github.io/resume.json`. The server must allow cross-origin requests (GitHub Pages does).
+- **Local file**: replace `public/resume.example.json` with your data and leave `resumeUrl` empty.
+
+For local development you can override the URL without touching `config.json`:
+
+```bash
+VITE_RESUME_URL=http://localhost:8080/resume.json npm run dev
+```
+
+The document is fetched once per page load. If it can't be loaded, the bundled example is used instead.
+
 ## Fork it and make it yours
 
 1. **Fork** this repo.
-2. **`config.json`**: set your `name`, `title`, `social` handles and `theme`.
-3. **Resume data**: write your resume in the [JSON Resume](https://jsonresume.org/schema) format
-   (start from `public/resume.example.json`) and point `resumeUrl` at it. Any of these works:
-   - a raw GitHub Gist URL,
-   - a file on your own site (like `resume.json` on my website),
-   - or keep it in this repo as `public/resume.json` and set `"resumeUrl": "resume.json"`.
-4. **`resumePageUrl`**: link to your resume page or PDF.
-5. **`package.json`**: update `author` (`name`, `email`, `url`), used by `email`, `neofetch` and `home`,
+2. **`config.json`**: set your `name`, `title`, `social` handles, `theme` and `resumeUrl` (see above).
+3. **`resumePageUrl`**: link to your resume page or PDF.
+4. **`package.json`**: update `author` (`name`, `email`, `url`), used by `email`, `neofetch`, `matrix` and `home`,
    and `repository.url`, used by `repo`.
-6. Deploy (e.g. GitHub Pages with `yarn export`).
-
-Nothing else in the source needs to change.
+5. **`index.html`**: page title and description.
+6. **`vite.config.ts`**: `base` must match the path your site is served from (`/terminal/` for a `terminal` repo on GitHub Pages).
 
 ## Themes
 
-[Here's](/docs/themes) a list of available themes.
+[Here's](/docs/themes) a list of available themes. Switch with `theme ls` and `theme set <name>`.
+
+## Available Commands
+
+Type `help` to see all available commands.
+
+## License
+
+MIT License - see [LICENSE](LICENSE) for details

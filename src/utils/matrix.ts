@@ -1,68 +1,143 @@
-// Full-screen "digital rain" that ends by revealing the owner's name; any key, click or tap closes it.
-export const openMatrix = (color: string, background: string, onExit: () => void): (() => void) => {
+import type { Theme } from '../interfaces/theme';
+
+const GLYPHS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789{}<>/=+*';
+const SIZE = 16;
+const REVEAL_AFTER = 3500;
+const FADE_IN = 1500;
+// Cells this far behind a head are wiped to the solid background; the alpha fade alone leaves faint ghosts.
+const TRAIL = 24;
+
+type MatrixColors = Pick<Theme, 'green' | 'brightGreen' | 'foreground' | 'background'>;
+
+const rgb = (hex: string) => {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return m ? [1, 2, 3].map((i) => parseInt(m[i], 16)) : [0, 0, 0];
+};
+
+const luminance = (hex: string) => {
+  const [r, g, b] = rgb(hex).map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+// Theme greens can be pale on light backgrounds; fall back to the foreground when they would not read.
+export const matrixColors = ({ green, brightGreen, foreground, background }: MatrixColors) => {
+  const readable = (color: string) => (contrast(color, background) >= 3 ? color : foreground);
+  const [r, g, b] = rgb(background);
+
+  return {
+    rain: readable(green),
+    head: readable(brightGreen),
+    title: foreground,
+    background,
+    fade: `rgba(${r}, ${g}, ${b}, 0.08)`,
+    box: background,
+  };
+};
+
+export const openMatrix = (
+  theme: MatrixColors,
+  title: string,
+  onExit: () => void = () => {}
+): (() => void) => {
+  const colors = matrixColors(theme);
+  const { background } = colors;
+  const previousFocus = document.activeElement as HTMLElement | null;
   const canvas = document.createElement('canvas');
-  canvas.style.cssText = `position:fixed;inset:0;z-index:1000;width:100vw;height:100vh;background:${background};cursor:pointer;`;
+  canvas.setAttribute('aria-label', `${title}. Press any key to close.`);
+  // jsdom drops the whole cssText when cursor follows background, so keep background last
+  canvas.style.cssText = `position:fixed;inset:0;z-index:1000;width:100vw;height:100dvh;cursor:pointer;background:${background};`;
   document.body.append(canvas);
+  previousFocus?.blur();
 
   const dpr = window.devicePixelRatio || 1;
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  canvas.width = w * dpr;
-  canvas.height = h * dpr;
-  const ctx = canvas.getContext('2d');
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  const ctx = canvas.getContext('2d')!;
   ctx.scale(dpr, dpr);
 
-  const size = 16;
-  const glyphs = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789{}<>/=+*KOTLINKAFKA';
-  const drops = Array.from({ length: Math.ceil(w / size) }, () => Math.random() * -50);
+  const drops = Array.from({ length: Math.ceil(width / SIZE) }, () => Math.random() * -50);
+  const tails = drops.map((y) => y - TRAIL);
   const started = performance.now();
-  let raf = 0;
+  let frameId = 0;
   let closed = false;
 
+  const drawTitle = (alpha: number) => {
+    const boxWidth = Math.min(520, width - 32);
+
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = colors.box;
+    ctx.fillRect((width - boxWidth) / 2, height / 2 - 70, boxWidth, 140);
+    ctx.fillStyle = colors.title;
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.min(40, width / 16)}px 'Cascadia Code', monospace`;
+    ctx.fillText(title.toUpperCase(), width / 2, height / 2 - 5, boxWidth - 24);
+    ctx.font = `16px 'Cascadia Code', monospace`;
+    ctx.fillText('press any key', width / 2, height / 2 + 35);
+    ctx.textAlign = 'start';
+    ctx.globalAlpha = 1;
+  };
+
   const frame = (now: number) => {
-    const elapsed = now - started;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = color;
-    ctx.font = `${size}px CascadiaCode, monospace`;
+    ctx.fillStyle = colors.fade;
+    ctx.fillRect(0, 0, width, height);
+    ctx.font = `${SIZE}px 'Cascadia Code', monospace`;
+    const glyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
     drops.forEach((y, i) => {
-      ctx.fillText(glyphs[Math.floor(Math.random() * glyphs.length)], i * size, y * size);
-      drops[i] = y * size > h && Math.random() > 0.975 ? 0 : y + 1;
+      // The previous head turns into rain (its cell cleared first so glyphs do not stack), the new head is drawn bright.
+      ctx.fillStyle = background;
+      ctx.fillRect(i * SIZE, (y - 2) * SIZE + 2, SIZE, SIZE + 2);
+      ctx.fillStyle = colors.rain;
+      ctx.fillText(glyph(), i * SIZE, (y - 1) * SIZE);
+      ctx.fillStyle = colors.head;
+      ctx.fillText(glyph(), i * SIZE, y * SIZE);
+      drops[i] = y * SIZE > height && Math.random() > 0.975 ? 0 : y + 1;
+
+      ctx.fillStyle = background;
+      ctx.fillRect(i * SIZE, (tails[i] - 1) * SIZE - SIZE / 2, SIZE, SIZE * 2);
+      // Once an old trail is gone, follow the column's new head.
+      tails[i] = tails[i] * SIZE > height + SIZE ? drops[i] - TRAIL : tails[i] + 1;
     });
 
-    if (elapsed > 3500) {
-      const alpha = Math.min(1, (elapsed - 3500) / 1500);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-      ctx.fillRect(w / 2 - 260, h / 2 - 70, 520, 140);
-      ctx.fillStyle = color;
-      ctx.textAlign = 'center';
-      ctx.font = `bold ${Math.min(40, w / 16)}px CascadiaCode, monospace`;
-      ctx.fillText('AMIRHOSSEIN AHMADI', w / 2, h / 2 - 5);
-      ctx.font = '16px CascadiaCode, monospace';
-      ctx.fillText('Software Engineer  ·  press any key', w / 2, h / 2 + 35);
-      ctx.textAlign = 'start';
-      ctx.globalAlpha = 1;
+    const elapsed = now - started;
+
+    if (elapsed > REVEAL_AFTER) {
+      drawTitle(Math.min(1, (elapsed - REVEAL_AFTER) / FADE_IN));
     }
-    raf = requestAnimationFrame(frame);
+
+    frameId = requestAnimationFrame(frame);
   };
 
   const close = () => {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
+
     closed = true;
-    cancelAnimationFrame(raf);
+    cancelAnimationFrame(frameId);
     window.removeEventListener('keydown', onKey);
     canvas.remove();
+    previousFocus?.focus();
     onExit();
   };
-  const onKey = (e: KeyboardEvent) => {
-    e.preventDefault();
+
+  const onKey = (event: KeyboardEvent) => {
+    event.preventDefault();
     close();
   };
 
-  // Defer: the Enter keydown that ran `matrix` is still bubbling and would close it instantly.
   setTimeout(() => !closed && window.addEventListener('keydown', onKey), 0);
   canvas.addEventListener('pointerdown', close);
-  raf = requestAnimationFrame(frame);
+  frameId = requestAnimationFrame(frame);
+
   return close;
 };
