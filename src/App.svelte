@@ -3,15 +3,23 @@
   import FullTerminal from './components/FullTerminal.svelte';
   import { view } from './stores/site';
   import { startRouter } from './utils/navigation';
+  import config from '../config.json';
 
-  startRouter();
+  // `"homepage": false` in config.json keeps the plain full-screen terminal on every address.
+  const homepage = config.homepage !== false;
+
+  if (homepage) startRouter();
 </script>
 
-<!-- The homepage stays mounted under the full terminal, so its scroll position survives the round trip. -->
-<div inert={$view === 'terminal' || undefined} aria-hidden={$view === 'terminal' || undefined}>
-  <Site />
-</div>
+{#if homepage}
+  <!-- The homepage stays mounted under the full terminal, so its scroll position survives the round trip. -->
+  <div inert={$view === 'terminal' || undefined} aria-hidden={$view === 'terminal' || undefined}>
+    <Site />
+  </div>
 
-{#if $view === 'terminal'}
-  <FullTerminal />
+  {#if $view === 'terminal'}
+    <FullTerminal />
+  {/if}
+{:else}
+  <FullTerminal standalone />
 {/if}

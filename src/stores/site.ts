@@ -40,7 +40,9 @@ const terminalTheme = (isDark: boolean): Theme | undefined => {
 };
 
 // Puts the terminal on the theme that matches the site's light or dark mode.
+// Without the homepage there is no site design to match, so the terminal keeps its own saved theme.
 export const matchTerminalTheme = (isDark: boolean) => {
+  if (config.homepage === false) return;
   const match = terminalTheme(isDark);
   if (match) theme.set(match);
 };

@@ -10,6 +10,9 @@
   import { playingTrex } from '../stores/trex';
   import config from '../../config.json';
 
+  // Without the homepage there is nowhere to go back to: no window buttons, and Esc is left alone.
+  export let standalone = false;
+
   let root: HTMLDivElement;
 
   // iOS keeps 100dvh behind the on-screen keyboard; size to the visible area so the border stays in view.
@@ -40,7 +43,7 @@
 
   // Esc shrinks back to the homepage window, unless it is meant for a running game or the rain.
   const onKey = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || $playingTrex || matrixOpen) return;
+    if (standalone || event.key !== 'Escape' || $playingTrex || matrixOpen) return;
     event.preventDefault();
     leave('open');
   };
@@ -58,15 +61,17 @@
     class:border-2={config.border}
     style={`border-color: ${$theme.green}; background-color: ${$theme.background};`}
   >
-    <div class="flex items-center px-3 pt-3">
-      <WindowButtons
-        zoomLabel="Exit full screen"
-        canMinimize={false}
-        on:close={() => leave('closed')}
-        on:minimize={() => leave('minimized')}
-        on:zoom={() => leave('open')}
-      />
-    </div>
+    {#if !standalone}
+      <div class="flex items-center px-3 pt-3">
+        <WindowButtons
+          zoomLabel="Exit full screen"
+          canMinimize={false}
+          on:close={() => leave('closed')}
+          on:minimize={() => leave('minimized')}
+          on:zoom={() => leave('open')}
+        />
+      </div>
+    {/if}
 
     <div class="flex-1 min-h-0">
       <Terminal />

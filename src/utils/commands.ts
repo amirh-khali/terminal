@@ -163,6 +163,8 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
   linkedin: () => openProfile("LinkedIn"),
   telegram: () => openProfile("Telegram"),
   home: () => {
+    if (config.homepage === false) return "The homepage is turned off (homepage in config.json).";
+
     setTimeout(() => navigate("home"), 400);
 
     return "Going back to the home page...";
