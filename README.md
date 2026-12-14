@@ -70,7 +70,10 @@ Everything personal lives in two files, so a fork needs no code changes.
    | `site.contact` | Heading and line in the contact box |
    | `site.themes` | Terminal themes that match the light and dark designs |
    | `site.intro` | Lines the homepage terminal types on first load |
-   | `site.chips` | Buttons under the homepage terminal |
+   | `site.chips` | Buttons under the homepage terminal: each shows its `command`, and `label` is the tooltip |
+   | `site.placeholder` | Command suggested in the homepage terminal's empty input (shown as `try: ...`; → or Tab types it), until the visitor's first command |
+   | `site.hint` | Caption under the homepage terminal |
+   | `site.sections` | Terminal command shown beside each section title (`work`, `skills`, `projects`, `recognition`, `contact`); clicking it runs the command in the full terminal |
    | `site.miniCommands` | Commands the homepage terminal runs itself; anything else opens the full terminal |
 
 4. **Images**: put your photo, logos and screenshots in `public/` and point `resume.json` at them.

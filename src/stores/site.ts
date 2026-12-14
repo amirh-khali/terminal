@@ -14,6 +14,9 @@ export const view = writable<View>('home');
 export const termWindow = writable<WindowState>('open');
 // A command typed in the mini terminal that needs the full one; it runs once the full terminal opens.
 export const pendingCommand = writable<string | null>(null);
+// Set once the visitor runs their first command; the homepage window's "try: ..." hint then goes away, for good.
+export const guestTried = writable(load<boolean>('guest-tried', false));
+guestTried.subscribe((value) => value && save('guest-tried', true));
 // The homepage window a command is running in, or null in the full terminal; commands shrink their output to fit.
 export const commandWindow = writable<HTMLElement | null>(null);
 

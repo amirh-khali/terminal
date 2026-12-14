@@ -3,8 +3,7 @@
 
   // Which way the green button goes: into full screen, or back to the window.
   export let zoomLabel = 'Open full screen';
-  // macOS greys out minimize while a window is full screen.
-  export let canMinimize = true;
+  export let canZoom = true;
 
   const dispatch = createEventDispatcher<{ close: void; minimize: void; zoom: void }>();
 </script>
@@ -13,10 +12,10 @@
   <button type="button" class="light close" aria-label="Close terminal" title="Close" on:click|stopPropagation={() => dispatch('close')}>
     <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.6 2.6l4.8 4.8M7.4 2.6l-4.8 4.8" /></svg>
   </button>
-  <button type="button" class="light minimize" aria-label="Minimize terminal" title="Minimize" disabled={!canMinimize} on:click|stopPropagation={() => dispatch('minimize')}>
+  <button type="button" class="light minimize" aria-label="Minimize terminal" title="Minimize" on:click|stopPropagation={() => dispatch('minimize')}>
     <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.2 5h5.6" /></svg>
   </button>
-  <button type="button" class="light zoom" aria-label={zoomLabel} title={zoomLabel} on:click|stopPropagation={() => dispatch('zoom')}>
+  <button type="button" class="light zoom" aria-label={zoomLabel} title={zoomLabel} disabled={!canZoom} on:click|stopPropagation={() => dispatch('zoom')}>
     <svg viewBox="0 0 10 10" aria-hidden="true"><path class="fill" d="M2.6 2.6h4.2L2.6 6.8zM7.4 7.4H3.2l4.2-4.2z" /></svg>
   </button>
 </div>

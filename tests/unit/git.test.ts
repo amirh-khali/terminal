@@ -147,9 +147,7 @@ describe('git', () => {
   });
 
   it('lists profiles as remotes', async () => {
-    expect(await run('remote -v')).toBe(
-      'github\thttps://github.com/janedoe (fetch)\ngithub\thttps://github.com/janedoe (push)'
-    );
+    expect(await run('remote -v')).toBe('github\thttps://github.com/janedoe');
     expect(await run('remote')).toBe('github');
   });
 

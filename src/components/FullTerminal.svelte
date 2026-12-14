@@ -23,6 +23,9 @@
     window.scrollTo(0, 0);
   };
 
+  // Fitting to the viewport scrolls to the top; the homepage underneath gets its scroll position back on close.
+  const homeScroll = window.scrollY;
+
   onMount(() => {
     document.documentElement.style.overflow = 'hidden';
     window.visualViewport?.addEventListener('resize', fitToVisibleViewport);
@@ -32,11 +35,14 @@
   onDestroy(() => {
     document.documentElement.style.overflow = '';
     window.visualViewport?.removeEventListener('resize', fitToVisibleViewport);
+    window.scrollTo(0, homeScroll);
   });
 
   // The window buttons work here too: each one goes home and leaves the window in that state.
   const leave = (state: WindowState) =>
     navigate('home', () => {
+      // A game never follows the terminal back to the homepage window.
+      playingTrex.set(false);
       if (state === 'closed') history.set([]);
       termWindow.set(state);
     });
@@ -65,7 +71,7 @@
       <div class="flex items-center px-3 pt-3">
         <WindowButtons
           zoomLabel="Exit full screen"
-          canMinimize={false}
+          canZoom={!$playingTrex}
           on:close={() => leave('closed')}
           on:minimize={() => leave('minimized')}
           on:zoom={() => leave('open')}

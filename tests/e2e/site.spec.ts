@@ -62,8 +62,16 @@ test.describe('homepage', () => {
     await expect(page).not.toHaveURL(/terminal/);
   });
 
-  test('minimize is disabled in full screen', async ({ page }) => {
-    await page.locator('.term-slot .zoom').click();
-    await expect(page.locator('.full .minimize')).toBeDisabled();
+  test('minimizing the full terminal sends it to the dock; restoring opens the homepage window in view', async ({ page }) => {
+    // Open it from the bottom of the page, so restoring has to scroll back up to the window.
+    await page.locator('#contact .head button').click();
+    await page.locator('.full .minimize').click();
+    await expect(page.locator('.full')).toHaveCount(0);
+
+    await page.locator('.dock').click();
+    await expect.poll(() => page.locator('.term-slot .window').evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= innerHeight;
+    })).toBe(true);
   });
 });

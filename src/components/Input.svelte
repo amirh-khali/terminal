@@ -4,7 +4,8 @@
   import type { TerminalContext } from '../interfaces/terminal';
   import { escapeHtml } from '../utils/git';
   import { theme } from '../stores/theme';
-  import { commandWindow } from '../stores/site';
+  import { commandWindow, guestTried } from '../stores/site';
+  import config from '../../config.json';
   import { commands, htmlCommands } from '../utils/commands';
   import { correctCommand } from '../utils/correctCommand';
   import CommandLine from './CommandLine.svelte';
@@ -21,9 +22,34 @@
 
   let input: HTMLInputElement;
   let mirror: HTMLDivElement;
+  let focused = false;
+  // Where the block cursor sits, in characters.
+  let caret = 0;
 
-  // The input text is transparent; the mirror behind it shows the coloured command word.
-  const syncMirror = () => mirror && (mirror.scrollLeft = input.scrollLeft);
+  // The input text and caret are transparent; the mirror behind it shows the coloured command word,
+  // the suggestion and a block cursor, like a real terminal.
+  const syncMirror = () => {
+    if (!mirror || !input) return;
+    mirror.scrollLeft = input.scrollLeft;
+    caret = focused ? (input.selectionStart ?? command.length) : command.length;
+  };
+
+  // Suggestions: the config's ready-made lines first (so "git l" offers "git log --oneline"), then command names.
+  const suggestions = [
+    ...new Set([
+      ...config.site.chips.map((chip) => chip.command),
+      ...Object.values(config.site.sections),
+      ...Object.keys(commands)
+    ])
+  ];
+  $: suggestion =
+    command && !busy && caret >= command.length ? (suggestions.find((s) => s.startsWith(command) && s !== command) ?? '') : '';
+  $: ghost = suggestion.slice(command.length);
+  const ready = host?.ready;
+  $: hintCommand = embedded && !command && !busy && !$guestTried && $ready ? (host?.placeholder ?? '') : '';
+  $: placeholder = hintCommand ? `try: ${hintCommand}` : '';
+  // The block shows the character it covers, inverted, as terminals do.
+  $: underCursor = command[caret] ?? ghost[0] ?? placeholder[0] ?? ' ';
 
   // Lines cancelled with Ctrl+C stay on screen but, like in bash, are not fixed by `fuck`.
   $: typed = $history.filter((entry) => !entry.cancelled);
@@ -43,6 +69,14 @@
         $history = [...$history, { command: 'banner', outputs: [output] }];
       }
     }
+  });
+
+  onMount(() => {
+    // Touch devices move the caret without key events.
+    const onSelection = () => focused && syncMirror();
+    document.addEventListener('selectionchange', onSelection);
+
+    return () => document.removeEventListener('selectionchange', onSelection);
   });
 
   afterUpdate(() => {
@@ -98,6 +132,8 @@
     if (commandName !== 'clear' && commandName !== 'cls' && user === 'guest') {
       $commandHistory = [...$commandHistory, line];
     }
+
+    if (user === 'guest') guestTried.set(true);
 
     const local = embeddedOutput(commandName, line);
 
@@ -156,7 +192,8 @@
     busy = false;
   };
 
-  export const focus = () => input.focus();
+  // preventScroll: focusing the homepage window must not move the page.
+  export const focus = () => input.focus({ preventScroll: true });
 
   const handleKeyDown = async (event: KeyboardEvent) => {
     if (busy) {
@@ -190,15 +227,12 @@
             : '';
       }
       event.preventDefault();
-    } else if (event.key === 'Tab') {
-      event.preventDefault();
-
-      const autoCompleteCommand = Object.keys(commands).find((cmd) =>
-        cmd.startsWith(command),
-      );
-
-      if (autoCompleteCommand) {
-        command = autoCompleteCommand;
+    } else if (event.key === 'Tab' || (event.key === 'ArrowRight' && (ghost || hintCommand) && input.selectionStart === command.length)) {
+      // Tab, or → at the end of the line, takes the suggestion (or, on an empty line, the hint's command).
+      if (event.key === 'Tab') event.preventDefault();
+      if (suggestion || hintCommand) {
+        event.preventDefault();
+        command = suggestion || hintCommand;
       }
     } else if (
       event.ctrlKey &&
@@ -231,10 +265,13 @@
   <div class="relative w-full">
     <div class="absolute inset-0 px-2 pointer-events-none" aria-hidden="true">
       <div
-        class="whitespace-pre overflow-hidden"
+        class="mirror whitespace-pre overflow-hidden"
         style={`color: ${$theme.foreground}`}
         bind:this={mirror}
-      ><CommandLine line={command} /></div>
+      ><CommandLine line={command} /><span class="dim">{ghost}{placeholder}</span><span
+          class="cursor"
+          style={`left: ${caret}ch; background: ${$theme.foreground}; color: ${$theme.background}`}
+        >{underCursor}</span></div>
     </div>
 
     <input
@@ -246,7 +283,7 @@
       autocomplete="off"
       autocapitalize="off"
       spellcheck="false"
-      style={`color: transparent; caret-color: ${$theme.foreground}`}
+      style="color: transparent; caret-color: transparent"
       bind:value={command}
       readonly={busy}
       on:keydown={handleKeyDown}
@@ -254,7 +291,43 @@
       on:scroll={syncMirror}
       on:select={syncMirror}
       on:keyup={syncMirror}
+      on:focus={() => (focused = true)}
+      on:blur={() => (focused = false)}
       bind:this={input}
     />
   </div>
 </div>
+
+<style>
+  /* Fills the input line, so the cursor has a height even when the line is empty. */
+  .mirror {
+    position: relative;
+    height: 100%;
+  }
+
+  /* A block cursor on top of the text, showing the covered character inverted. */
+  .cursor {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1ch;
+    text-align: center;
+    animation: blink 1.1s steps(1) infinite;
+  }
+
+  .dim {
+    opacity: 0.45;
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      animation: none;
+    }
+  }
+</style>

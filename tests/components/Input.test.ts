@@ -115,27 +115,57 @@ describe('Input', () => {
   it('should colour only a recognised command word', async () => {
     const { container } = render(Input);
     const input = screen.getByLabelText('Command input') as HTMLInputElement;
-    const mirror = container.querySelector('[aria-hidden="true"]')!;
-    const coloured = () => mirror.querySelector('span');
+    const mirror = container.querySelector('.mirror')!;
+    // The mirror also holds the suggestion and the block cursor; the typed line is everything else.
+    const line = () =>
+      [...mirror.childNodes]
+        .filter((node) => !(node instanceof Element && (node.classList.contains('dim') || node.classList.contains('cursor'))))
+        .map((node) => node.textContent)
+        .join('');
+    const coloured = () => mirror.querySelector('span:not(.dim):not(.cursor)');
 
     expect(coloured()).toBeNull();
 
     await userEvent.type(input, 'theme set dracula');
-    expect(mirror.textContent).toBe('theme set dracula');
+    expect(line()).toBe('theme set dracula');
     expect(coloured()!.textContent).toBe('theme');
     expect(coloured()!.style.color).toBe('rgb(255, 255, 0)');
 
     await userEvent.clear(input);
     await userEvent.type(input, 'foo bar');
-    expect(mirror.textContent).toBe('foo bar');
+    expect(line()).toBe('foo bar');
     expect(coloured()).toBeNull();
   });
 
-  it('should keep the input text transparent over the mirror', () => {
+  it('should keep the input text and caret transparent over the mirror', () => {
     render(Input);
     const input = screen.getByLabelText('Command input') as HTMLInputElement;
     expect(input.style.color).toBe('transparent');
-    expect(input.style.caretColor).toBe('#ffffff');
+    expect(input.style.caretColor).toBe('transparent');
+  });
+
+  it('should draw a block cursor that shows the covered character inverted', async () => {
+    const { container } = render(Input);
+    const input = screen.getByLabelText('Command input') as HTMLInputElement;
+    await userEvent.type(input, 'echo');
+    await userEvent.keyboard('{ArrowLeft}');
+
+    const cursor = container.querySelector('.cursor') as HTMLElement;
+    expect(cursor.textContent).toBe('o');
+    expect(cursor.getAttribute('style')).toContain('left: 3ch');
+    expect(cursor.getAttribute('style')).toContain('background: #ffffff');
+  });
+
+  it('should suggest a completion and take it with the right arrow', async () => {
+    const { container } = render(Input);
+    const input = screen.getByLabelText('Command input') as HTMLInputElement;
+    await userEvent.type(input, 'git l');
+
+    expect(container.querySelector('.dim')!.textContent).toBe('og --oneline');
+
+    await userEvent.keyboard('{ArrowRight}');
+    expect(input.value).toBe('git log --oneline');
+    expect(container.querySelector('.dim')!.textContent).toBe('');
   });
 
   it('should echo the typed line with ^C on Ctrl+C without running it', async () => {

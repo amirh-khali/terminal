@@ -107,14 +107,16 @@ test.describe('Basic Commands', () => {
   test('should colour only a recognised command word', async ({ page }) => {
     const input = page.locator('.full #command-input');
     const mirror = page.locator('.full [aria-hidden="true"]').last();
+    // The mirror also holds the suggestion and the block cursor.
+    const coloured = mirror.locator('span:not(.dim):not(.cursor)');
 
     await input.fill('theme set dracula');
     await expect(mirror).toHaveText('theme set dracula');
-    await expect(mirror.locator('span')).toHaveText('theme');
+    await expect(coloured).toHaveText('theme');
 
     await input.fill('foo bar');
     await expect(mirror).toHaveText('foo bar');
-    await expect(mirror.locator('span')).toHaveCount(0);
+    await expect(coloured).toHaveCount(0);
 
     await page.keyboard.press('Enter');
     await expect(page.locator('.full p.px-2').last()).toHaveText('foo bar');

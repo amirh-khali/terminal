@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import TermWindow from './TermWindow.svelte';
+  import CommandHint from './CommandHint.svelte';
   import { chooseDark, dark, pendingCommand, termWindow, view } from '../../stores/site';
   import { navigate, transition } from '../../utils/navigation';
   import config from '../../../config.json';
@@ -59,6 +60,9 @@
       {#each SECTIONS as [id, label]}
         <a href={`#${id}`} on:click={glideTo}>{label}</a>
       {/each}
+      <a class="term-link" href={`${import.meta.env.BASE_URL}terminal`} on:click|preventDefault={openFull} aria-label="Open the terminal">
+        <span class="term-prompt" aria-hidden="true">$</span>terminal<span class="term-cursor" aria-hidden="true"></span>
+      </a>
     </nav>
     <button type="button" class="toggle" on:click={toggleTheme} aria-label={$dark ? 'Switch to light mode' : 'Switch to dark mode'}>
       <Icon name={$dark ? 'sun' : 'moon'} />
@@ -101,7 +105,7 @@
     </ul>
 
     <section id="work">
-      <h2>Where I've worked</h2>
+      <div class="head"><h2>Where I've worked</h2><CommandHint section="work" /></div>
       <ol class="jobs">
         {#each work as w}
           {@const logoUrl = image(w.image)}
@@ -145,7 +149,7 @@
     </section>
 
     <section id="skills">
-      <h2>What I work with</h2>
+      <div class="head"><h2>What I work with</h2><CommandHint section="skills" /></div>
       <div class="skill-groups">
         {#each skills as group}
           <div class="skill-group">
@@ -171,7 +175,7 @@
     </section>
 
     <section id="projects">
-      <h2>Side projects</h2>
+      <div class="head"><h2>Side projects</h2><CommandHint section="projects" /></div>
       <div class="projects">
         {#each projects as p}
           {@const img = image(p.image)}
@@ -185,7 +189,7 @@
     </section>
 
     <section id="recognition">
-      <h2>Education and awards</h2>
+      <div class="head"><h2>Education and awards</h2><CommandHint section="recognition" /></div>
       {#each education.slice(0, 1) as e}
         <div class="edu">
           <span class="aw-icon edu-icon"><Icon name="graduation-cap" /></span>
@@ -220,7 +224,7 @@
 
     <section class="contact" id="contact">
       <div>
-        <h2>{config.site.contact.title}</h2>
+        <div class="head"><h2>{config.site.contact.title}</h2><CommandHint section="contact" /></div>
         <p>Email me at <a href={`mailto:${basics.email}`}>{basics.email}</a>. {config.site.contact.text}</p>
       </div>
       <div class="cta">
@@ -266,6 +270,19 @@
     font-weight: 800;
     letter-spacing: -0.01em;
     margin-bottom: 28px;
+  }
+
+  /* A section title with its matching terminal command beside it. */
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    margin-bottom: 28px;
+  }
+
+  .head h2 {
+    margin: 0;
   }
 
   section {
@@ -318,6 +335,45 @@
 
   .bar nav a:hover {
     color: var(--ink);
+  }
+
+  /* The Terminal item looks like a tiny terminal: dark, monospace, with a blinking block cursor. */
+  .bar nav a.term-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px 7px 11px;
+    border-radius: 9px;
+    background: var(--ink);
+    color: var(--bg);
+    font: 14px/1 'Cascadia Code', ui-monospace, monospace;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent);
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+
+  .bar nav a.term-link:hover {
+    color: var(--bg);
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+
+  /* The pill is ink-coloured, so the accent is pulled toward the page colour to stay readable on it in both modes. */
+  .term-prompt {
+    color: color-mix(in srgb, var(--accent) 55%, var(--bg));
+    font-weight: 700;
+  }
+
+  .term-cursor {
+    width: 0.55em;
+    height: 1.05em;
+    background: currentColor;
+    animation: term-blink 1.1s steps(1) infinite;
+  }
+
+  @keyframes term-blink {
+    50% {
+      opacity: 0;
+    }
   }
 
   .toggle {
@@ -955,6 +1011,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .term-cursor,
     .term-slot,
     details[open] .did {
       animation: none;

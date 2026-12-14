@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { onMount, setContext } from 'svelte';
-  import { get } from 'svelte/store';
+  import { createEventDispatcher, onMount, setContext } from 'svelte';
+  import { get, writable } from 'svelte/store';
   import Ps1 from './Ps1.svelte';
   import Input from './Input.svelte';
   import History from './History.svelte';
@@ -17,8 +17,11 @@
   // Lines typed by the owner when an embedded terminal starts with an empty history.
   export let intro: { command: string; output?: string }[] = [];
   export let owner = 'guest';
+  export let placeholder = '';
 
   let scroller: HTMLDivElement;
+  const dispatch = createEventDispatcher<{ ready: void }>();
+  const ready = writable(false);
   let input: Input;
 
   setContext<TerminalContext>('terminal', {
@@ -26,9 +29,27 @@
     allow,
     expand: (command) => expand(command),
     scrollToEnd: () => scroller && (scroller.scrollTop = scroller.scrollHeight),
+    placeholder,
+    ready,
   });
 
   export const run = (line: string) => input?.typeAndRun(line);
+  export const focus = () => input?.focus();
+
+  // The intro is the clearest sign the window is live, so it waits until the visitor can see it type.
+  const whenVisible = (element: HTMLElement) =>
+    new Promise<void>((done) => {
+      if (!('IntersectionObserver' in window)) return done();
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          observer.disconnect();
+          done();
+        },
+        { threshold: 0.6 }
+      );
+      observer.observe(element);
+    });
 
   onMount(async () => {
     const pending = get(pendingCommand);
@@ -37,11 +58,15 @@
       pendingCommand.set(null);
       if (pending) await input.typeAndRun(pending);
     } else if (embedded && intro.length && get(history).length === 0) {
+      await whenVisible(scroller);
       for (const step of intro) {
         await input.typeAndRun(step.command, { user: owner, output: step.output });
         await new Promise((done) => setTimeout(done, 350));
       }
     }
+
+    ready.set(true);
+    dispatch('ready');
   });
 
   // Buttons inside command output: data-run types a command, data-expand opens the full terminal.

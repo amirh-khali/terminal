@@ -374,11 +374,7 @@ const remote = (resume: Resume, args: string[]): string => {
     return profiles.map((profile) => escapeHtml(slug(profile.network))).join('\n');
   }
 
-  return profiles
-    .flatMap((profile) =>
-      ['fetch', 'push'].map((mode) => `${escapeHtml(slug(profile.network))}\t${link(profile.url!)} (${mode})`)
-    )
-    .join('\n');
+  return profiles.map((profile) => `${escapeHtml(slug(profile.network))}\t${link(profile.url!)}`).join('\n');
 };
 
 export const git = async (args: string[]): Promise<string> => {

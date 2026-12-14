@@ -56,27 +56,36 @@
       },
       {
         "command": "logout",
-        "output": "Amirhossein logged out. Hi, guest! Type a command or tap one below."
+        "output": "Amirhossein logged out. Your turn: type help, or tap a command below."
       }
     ],
     "chips": [
       {
-        "label": "Experience",
-        "command": "git log --oneline"
+        "label": "Every command",
+        "command": "help"
       },
       {
-        "label": "Right now",
+        "label": "What I'm doing now",
         "command": "git status"
       },
       {
-        "label": "Resume",
+        "label": "Open my resume",
         "command": "resume"
       },
       {
-        "label": "All commands",
-        "command": "help"
+        "label": "Play a game",
+        "command": "trex"
       }
     ],
+    "placeholder": "git log --oneline",
+    "hint": "This terminal is real. Type a command or tap one above.",
+    "sections": {
+      "work": "git log --oneline",
+      "skills": "git blame skills",
+      "projects": "projects",
+      "recognition": "git tag",
+      "contact": "git remote -v"
+    },
     "miniCommands": [
       "help",
       "whoami",
