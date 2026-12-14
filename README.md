@@ -64,7 +64,7 @@ Everything personal lives in two files, so a fork needs no code changes.
    | `homepage` | `false` keeps the plain full-screen terminal on every address |
    | `theme` | Default terminal theme (any name from `themes.json`) |
    | `site.owner` | Name in the top bar, and who types the terminal intro |
-   | `site.lead` | Line under your name |
+   | `site.lead` | Optional line under your name; without it, the first paragraph of `basics.summary` in `resume.json` is used |
    | `site.socials` | Which `resume.json` profiles get an icon in the hero |
    | `site.highlights` | The four facts under the hero |
    | `site.contact` | Heading and line in the contact box |

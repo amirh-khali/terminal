@@ -11,6 +11,8 @@
   const { basics, work = [], skills = [], projects = [], awards = [], education = [] } = resume;
   const socials = config.site.socials.map(profile).filter((p) => !!p);
   const year = new Date().getFullYear();
+  // The line under the name: the first paragraph of the resume's summary, unless config.json sets `site.lead`.
+  const lead = (config.site as { lead?: string }).lead || basics.summary?.split('\n\n')[0] || '';
   const resumePage = `${import.meta.env.BASE_URL}${config.resumePageUrl}`;
 
   const toggleTheme = (event: MouseEvent) => {
@@ -73,7 +75,7 @@
     <section class="hero">
       <div class="intro">
         <h1>{basics.name}</h1>
-        <p class="lead">{config.site.lead}</p>
+        <p class="lead">{lead}</p>
         <div class="cta">
           <a class="btn primary" href={`mailto:${basics.email}`}><Icon name="mail" />Email me</a>
           <a class="btn" href={resumePage} target="_blank" rel="noopener"><Icon name="file-down" />Resume</a>
