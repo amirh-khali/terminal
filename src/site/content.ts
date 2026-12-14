@@ -1,6 +1,10 @@
 // Homepage content, all derived from resume.json so the site, the terminal and the resume page never drift.
-import resume from '../../resume.json';
+import resumeData from '../../resume.json';
+import type { Resume } from '../interfaces/resume';
 import { escapeHtml } from '../utils/git';
+
+// Typed by the interface, not inferred from this file, so a resume.json with fewer fields still type-checks.
+const resume = resumeData as Resume;
 
 export { resume };
 
@@ -26,7 +30,7 @@ export const month = (date?: string) => {
 export const range = ({ startDate, endDate }: { startDate?: string; endDate?: string }) =>
   `${month(startDate)} – ${month(endDate)}`;
 
-export const profile = (network: string) => resume.basics.profiles.find((p) => p.network === network);
+export const profile = (network: string) => resume.basics.profiles?.find((p) => p.network === network);
 
 // Coloured logos keep their colours; `tint` icons are single-colour and follow the text colour.
 type Tech = { file: string; tint?: boolean; invertInDark?: boolean };

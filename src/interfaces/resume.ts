@@ -8,6 +8,8 @@ export interface ResumeWork {
   name: string;
   position?: string;
   url?: string;
+  // Path under public/ to the company logo (homepage).
+  image?: string;
   description?: string;
   startDate: string;
   endDate?: string;
@@ -22,6 +24,10 @@ export interface ResumeEducation {
   studyType?: string;
   startDate?: string;
   endDate?: string;
+  score?: string;
+  highlights?: string[];
+  // Teaching and mentoring roles, shown under "Show more" on the homepage.
+  teaching?: string[];
 }
 
 export interface ResumeAward {
@@ -29,6 +35,25 @@ export interface ResumeAward {
   awarder?: string;
   date?: string;
   summary?: string;
+  url?: string;
+  // Icon name from public/icons (homepage).
+  icon?: string;
+}
+
+export interface ResumeProject {
+  name: string;
+  url?: string;
+  // Path under public/ to a screenshot (homepage).
+  image?: string;
+  description?: string;
+  startDate?: string;
+  endDate?: string;
+  keywords?: string[];
+}
+
+export interface ResumeLanguage {
+  language: string;
+  fluency?: string;
 }
 
 export interface ResumeSkill {
@@ -43,6 +68,8 @@ export interface Resume {
     label?: string;
     email?: string;
     url?: string;
+    // Path under public/ to your photo (homepage).
+    image?: string;
     summary?: string;
     profiles?: ResumeProfile[];
   };
@@ -50,4 +77,6 @@ export interface Resume {
   education?: ResumeEducation[];
   awards?: ResumeAward[];
   skills?: ResumeSkill[];
+  projects?: ResumeProject[];
+  languages?: ResumeLanguage[];
 }

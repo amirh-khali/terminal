@@ -6,7 +6,8 @@
   import config from '../../../config.json';
   import { awardIcon, image, md, photo, plain, profile, range, resume, tech } from '../../site/content';
 
-  const { basics, work, skills, projects, awards, education } = resume;
+  // Every section is optional in JSON Resume; a missing one simply renders empty.
+  const { basics, work = [], skills = [], projects = [], awards = [], education = [] } = resume;
   const socials = config.site.socials.map(profile).filter((p) => !!p);
   const year = new Date().getFullYear();
   const resumePage = `${import.meta.env.BASE_URL}${config.resumePageUrl}`;
@@ -116,7 +117,7 @@
               {#if w.description}<p class="org">{@html md(w.description)}</p>{/if}
               {#if w.summary}<p class="tldr">{w.summary}</p>{/if}
               <ul class="tags" aria-label="Technologies">
-                {#each w.keywords as k}
+                {#each w.keywords ?? [] as k}
                   {@const t = tech(k)}
                   <li title={k}>
                     {#if t?.tint}
@@ -132,7 +133,7 @@
               <details>
                 <summary>What I did <Icon name="chevron-down" /></summary>
                 <ul class="did">
-                  {#each w.highlights as h}
+                  {#each w.highlights ?? [] as h}
                     <li>{@html md(h)}</li>
                   {/each}
                 </ul>
@@ -150,7 +151,7 @@
           <div class="skill-group">
             <h3>{group.name}</h3>
             <ul>
-              {#each group.keywords as k}
+              {#each group.keywords ?? [] as k}
                 {@const t = tech(k)}
                 <li>
                   {#if t?.tint}
@@ -211,7 +212,7 @@
           <div class="award">
             <span class="aw-icon"><Icon name="" url={awardIcon(a.icon)} /></span>
             <b>{#if a.url}<a href={a.url} target="_blank" rel="noopener">{a.title}</a>{:else}{a.title}{/if}</b>
-            <span>{a.awarder}, {a.date.slice(0, 4)}</span>
+            <span>{[a.awarder, a.date?.slice(0, 4)].filter(Boolean).join(", ")}</span>
           </div>
         {/each}
       </div>

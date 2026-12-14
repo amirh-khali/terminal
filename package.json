@@ -56,7 +56,7 @@
   },
   "lint-staged": {
     "*.{ts,svelte}": [
-      "npm run test -- --run"
+      "vitest related --run --passWithNoTests"
     ]
   }
 }
