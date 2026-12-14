@@ -1,22 +1,54 @@
 <!doctype html>
-<html class="dark" lang="en" style="color-scheme: dark;">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8" />
 
-  <link rel="icon" type="image/png" href="/terminal/favicon-32x32.png" />
-  <link rel="apple-touch-icon" href="/terminal/apple-icon-180x180.png" />
+  <link rel="icon" type="image/png" href="/favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="/apple-icon-180x180.png" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <meta name="description" content="Amirhossein Ahmadi - Software Engineer" />
 
   <title>Amirhossein Ahmadi</title>
-  <script type="module" crossorigin src="/terminal/assets/index-BrHo1UA0.js"></script>
-  <link rel="stylesheet" crossorigin href="/terminal/assets/index-DWgtYKRR.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" />
+
+  <!-- Apply the saved light/dark choice or terminal theme before first paint, so the page does not flash the other theme. -->
+  <script>
+    try {
+      var root = document.documentElement;
+      var t = JSON.parse(localStorage.getItem('site-theme'));
+      if (t === 'dark' || t === 'light') root.dataset.theme = t;
+      // A terminal theme chosen with `theme set` repaints the page (see src/utils/palette.ts).
+      var p = JSON.parse(localStorage.getItem('site-palette'));
+      if (p && p.vars) {
+        for (var k in p.vars) root.style.setProperty(k, p.vars[k]);
+        root.dataset.theme = p.dark ? 'dark' : 'light';
+      }
+    } catch (e) {}
+  </script>
+  <script type="module" crossorigin src="/assets/index-Bi5Pglnu.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DjH1FHZR.css">
 </head>
 
-<body class="font-mono antialiased">
-  <div id="app" class="h-dvh p-4"></div>
+<body class="antialiased">
+  <div id="app"><main>
+<h1>Amirhossein Ahmadi</h1><p>Software Engineer</p>
+<p>Software Engineer with 5+ years of experience in backend development, now powered by Claude Code. I enjoy solving complex problems and building innovative systems.</p><p>Always excited to explore new ideas and opportunities — if you think we could collaborate, let’s connect!</p>
+<p><a href="mailto:amirh.khali@gmail.com">amirh.khali@gmail.com</a></p>
+<ul><li><a href="https://github.com/AmirH-KHALI">GitHub</a></li><li><a href="https://www.linkedin.com/in/dloneswordsman">LinkedIn</a></li><li><a href="https://codeforces.com/profile/irtTbow">Codeforces</a></li><li><a href="https://t.me/DLoneSwordsman/">Telegram</a></li><li><a href="https://www.instagram.com/khaaliofficial/">Instagram</a></li></ul>
+<h2>Experience</h2>
+<h3>Senior Software Engineer, Metrix (2025-02 to present)</h3><ul><li>Reworked the Kafka-driven customer-journey engine for concurrency correctness: per-user event ordering, sequential state transitions and recovery of stuck users.</li><li>Unified 3 automation microservices into a modular monolith with a flexible deployment strategy that suits a small team, doubling development velocity.</li><li>Upgraded 20+ Kotlin microservices to Spring Boot 4 and Java 25 (Jakarta, Jackson 3 migrations).</li><li>Use AI agents (Claude Code) to plan work, create GitLab issues and Jira tickets for cross-repo MRs and review them, with guardrails that keep secrets away from agents.</li><li>Built Metrix Agent, a Q&amp;A Telegram assistant that explains product flows from the codebase; an MCP server for the Metrix dashboard; and Argus, a scheduled bot that monitors Prometheus, Kubernetes and more, and alerts on failures.</li><li>Created analytics dashboards in Kibana on Elasticsearch data, so product and business teams could track user acquisition and app activity across channels.</li><li>Also served as team lead for 4 engineers, reviewing most changes and planning sprints.</li></ul><h3>Software Engineer, Metrix (2023-02 to 2025-02)</h3><ul><li>Built Metrix's customer-journey engine, letting marketers automate event-driven, multi-step user flows across messaging channels.</li><li>Developed the marketing automation microservices around it on Kotlin, Spring Boot, MongoDB and Elasticsearch, connected via Kafka and sending 6M+ messages a day.</li><li>Cut delivery time for 10M+ messages from hours to under an hour via batching and Redis caching.</li><li>Improved reliability and observability with Grafana, Kibana and end-to-end load tests.</li></ul><h3>Back-End Developer, Pinket (2020-08 to 2021-11)</h3><ul><li>Contributed to retail inventory sync (5 chains, Spring Boot) and shelf-availability forecasting.</li><li>Built features for the shopper Android app to enable real-time shelf availability reporting.</li></ul>
+<h2>Skills</h2>
+<ul><li>Programming &amp; Frameworks: Kotlin, Java (Spring Boot), Python (Django, DRF)</li><li>Messaging and Databases: Apache Kafka, Redis, MongoDB, PostgreSQL, Cassandra, Elasticsearch</li><li>Infrastructure &amp; Observability: Kubernetes, Docker, Argo CD, Prometheus, Grafana, Kibana</li><li>AI Tooling: Claude Code, MCP</li></ul>
+<h2>Projects</h2>
+<ul><li>MHQ: Designed the backend of a Postman + Zapier-style platform (Django REST, PostgreSQL) for chaining API requests into scheduled, conditional workflows using Celery. Set up CI/CD with GitHub Actions and Docker for automated testing and deployment.</li><li>TalkZone: Developed the backend of a text-first, Tinder-style app that matches users by interests. Implemented real-time one-to-one and group chat with Django Channels, WebSockets and Redis.</li></ul>
+<h2>Education and awards</h2>
+<ul><li>B.S. Computer Engineering, Iran University of Science and Technology (IUST)</li><li>Diploma Mathematics and Physics Discipline, Salam High School</li><li>5-Day Gen AI Intensive Course, Google</li><li>11th Place, ICPC Regional Competitions (Tehran Site)</li><li>2nd Place, Chillin Wars AI Competition (IUST)</li><li>Bronze Medal, Iranian National Olympiad in Informatics (INOI)</li></ul>
+</main></div>
 
 </body>
 
