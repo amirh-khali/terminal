@@ -144,6 +144,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
   projects: async () => {
     try {
       const user = basics.profiles.find((p) => p.network === "GitHub")?.username;
+      if (!user) return "No GitHub profile in resume.json.";
       const response = await fetch(`https://api.github.com/users/${user}/repos?per_page=100`);
       const repos: { name: string; html_url: string; fork: boolean }[] = await response.json();
 
@@ -190,21 +191,23 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
     }
   },
   weather: async (args: string[]) => {
-    const city = args.join("+");
+    const city = args.map(encodeURIComponent).join("+");
 
     if (!city) {
       return "Usage: weather [city]. Example: weather Brussels";
     }
 
     // The full report is ~125 columns; the homepage window gets wttr.in's one-line summary.
-    if (get(commandWindow)) {
-      return (await fetch(`https://wttr.in/${city}?format=4&A`)).text();
-    }
-
     const currentOnly = window.innerWidth < 640 ? "0" : "";
-    const weather = await fetch(`https://wttr.in/${city}?ATm${currentOnly}`);
+    const query = get(commandWindow) ? "format=4&A" : `ATm${currentOnly}`;
 
-    return weather.text();
+    try {
+      return await (await fetch(`https://wttr.in/${city}?${query}`)).text();
+    } catch (error) {
+      console.error(error);
+
+      return "Could not reach wttr.in. Try again in a moment.";
+    }
   },
   git,
   uptime: async () => {

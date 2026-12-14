@@ -1,106 +1,84 @@
-# [My Personal Terminal](https://amirh-khali.github.io/terminal)
+# [amirh-khali.github.io](https://amirh-khali.github.io)
 
-A terminal style website that shows my projects, resume, contact infos and contains some basic terminal commands and easter eggs :D
-Built on [m4tt72/terminal](https://github.com/m4tt72/terminal) (Svelte 4, TypeScript, Vite, Tailwind CSS).
-Want your own? See [Fork it and make it yours](#fork-it-and-make-it-yours).
+My personal site: a recruiter-friendly homepage with a live terminal sitting on it.
+Type in the small window on the homepage, or open the [full-screen terminal](https://amirh-khali.github.io/terminal).
 
-![screenshot](/docs/screenshot.jpg)
-![trex-screenshot](/docs/trex-screenshot.png)
+Built on [m4tt72/terminal](https://github.com/m4tt72/terminal) with Svelte 4, TypeScript, Vite and Tailwind CSS.
+Want one like it? See [Make it yours](#make-it-yours): you only edit two JSON files.
 
-## Quick Start
+![Homepage](docs/screenshot.png)
+
+## What's on it
+
+- **Homepage** built from `resume.json`: experience timeline, skills, side projects, education and awards, and a printable [resume page](https://amirh-khali.github.io/resume.html).
+- **A macOS-style terminal window** on the homepage. Close, minimize to the dock, or go full screen. It types a short intro, then hands over to you.
+- **Full-screen terminal** at `/terminal`. Press Esc or the green button to shrink it back.
+- **`theme set <name>` repaints the whole site** from any of the 227 terminal themes, and the terminal keeps its own window. The sun/moon button brings back the default light or dark design.
+- **Commands and easter eggs**: `git log` and `git status` read the resume like a repository, plus `uptime`, `neofetch`, `cowsay`, `weather`, `matrix`, a `trex` game, and `fuck` to fix your last typo. Type `help` for the full list.
+
+![Dracula theme](docs/screenshot-dracula.png)
+![trex](docs/trex-screenshot.png)
+
+## Quick start
 
 ```bash
 npm install
 npm run dev       # http://localhost:3000
 ```
 
-To develop against a local copy of the website's `resume.json`:
-
-```bash
-VITE_RESUME_URL=http://localhost:8080/resume.json npm run dev
-```
-
-## Building and deploying
-
-```bash
-npm run build     # static site in dist/, served under /terminal/
-npm run preview
-```
-
-Pushing to `master` deploys `dist/` to GitHub Pages (`.github/workflows/gh-pages.yml`).
-
 ## Testing
 
 ```bash
 npm run check     # svelte-check
-npm run test      # unit + component tests (Vitest)
+npm run test      # unit and component tests (Vitest)
 npm run test:e2e  # end-to-end tests (Playwright)
 ```
 
-## Configuration
-
-Everything personal lives in two files: `config.json` and the `author` block of `package.json`.
-
-```jsonc
-{
-  "name": "Amirhossein Ahmadi",          // banner
-  "title": "Software Engineer",          // banner
-  "resumeUrl": "https://amirh-khali.github.io/resume.json",      // JSON Resume data (git, uptime)
-  "resumePageUrl": "https://amirh-khali.github.io/resume.html",  // what `resume` opens
-  "social": {
-    "instagram": "khaaliofficial",
-    "github": "AmirH-KHALI",             // also used by `projects`
-    "linkedin": "dloneswordsman",
-    "telegram": "DLoneSwordsman"
-  },
-  "theme": "amirh",                      // default theme, any name from themes.json
-  "border": true
-}
-```
-
-## Use your own resume data
-
-Commands that talk about you read a [JSON Resume](https://jsonresume.org/schema) document.
-Out of the box they use the sample data in `public/resume.example.json` ("Jane Doe"), so the terminal works offline and in fresh forks.
-
-Point `resumeUrl` in `config.json` at your own document:
-
-```json
-{
-  "resumeUrl": "https://gist.githubusercontent.com/<user>/<gist-id>/raw/resume.json"
-}
-```
-
-- **GitHub Gist**: create a gist named `resume.json` and use its raw URL (drop the commit hash from the URL to always get the latest revision). This is also what the [JSON Resume registry](https://jsonresume.org/getting-started) uses.
-- **Your own site**: publish `resume.json` next to your website, e.g. `https://you.github.io/resume.json`. The server must allow cross-origin requests (GitHub Pages does).
-- **Local file**: replace `public/resume.example.json` with your data and leave `resumeUrl` empty.
-
-For local development you can override the URL without touching `config.json`:
+## Deploying
 
 ```bash
-VITE_RESUME_URL=http://localhost:8080/resume.json npm run dev
+npm run build     # static site in dist/
+npm run preview
 ```
 
-The document is fetched once per page load. If it can't be loaded, the bundled example is used instead.
+Pushing to `master` builds the site and publishes it to the `gh-pages` branch, which GitHub Pages serves (`.github/workflows/gh-pages.yml`).
+The build also writes `terminal/index.html` and `404.html`, so `/terminal` works without server rewrites.
 
-## Fork it and make it yours
+## Make it yours
 
-1. **Fork** this repo.
-2. **`config.json`**: set your `name`, `title`, `social` handles, `theme` and `resumeUrl` (see above).
-3. **`resumePageUrl`**: link to your resume page or PDF.
-4. **`package.json`**: update `author` (`name`, `email`, `url`), used by `email`, `neofetch`, `matrix` and `home`,
-   and `repository.url`, used by `repo`.
-5. **`index.html`**: page title and description.
-6. **`vite.config.ts`**: `base` must match the path your site is served from (`/terminal/` for a `terminal` repo on GitHub Pages).
+Everything personal lives in two files, so a fork needs no code changes.
+
+1. **Fork** this repo, and name the fork `<your-user>.github.io` to serve it from your root address.
+2. **`resume.json`**: your [JSON Resume](https://jsonresume.org/schema). It drives the homepage, the resume page, the page title and the terminal commands. Extra fields the site understands:
+   - `basics.image`: your photo
+   - `work[].image`: company logo
+   - `projects[].image`: project screenshot
+   - `awards[].icon`: icon name from `public/icons`
+   - `education[].teaching`: list shown under "Show more"
+
+   Image paths are relative to `public/`.
+3. **`config.json`**: the site copy and the terminal setup:
+
+   | Key | What it does |
+   | --- | --- |
+   | `theme` | Default terminal theme (any name from `themes.json`) |
+   | `site.owner` | Name in the top bar, and who types the terminal intro |
+   | `site.lead` | Line under your name |
+   | `site.socials` | Which `resume.json` profiles get an icon in the hero |
+   | `site.highlights` | The four facts under the hero |
+   | `site.contact` | Heading and line in the contact box |
+   | `site.themes` | Terminal themes that match the light and dark designs |
+   | `site.intro` | Lines the homepage terminal types on first load |
+   | `site.chips` | Buttons under the homepage terminal |
+   | `site.miniCommands` | Commands the homepage terminal runs itself; anything else opens the full terminal |
+
+4. **Images**: put your photo, logos and screenshots in `public/` and point `resume.json` at them.
+5. **Serving from a sub-path** (for example a repo named `terminal`): build with `vite build --base /terminal/`.
 
 ## Themes
 
-[Here's](/docs/themes) a list of available themes. Switch with `theme ls` and `theme set <name>`.
-
-## Available Commands
-
-Type `help` to see all available commands.
+[Here's](docs/themes) the list. Use `theme ls` and `theme set <name>`.
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details
+MIT. See [LICENSE](LICENSE).

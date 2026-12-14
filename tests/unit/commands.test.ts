@@ -274,6 +274,12 @@ describe('commands', () => {
       expect(global.fetch).toHaveBeenCalledWith('https://wttr.in/Tehran?ATm0');
       vi.unstubAllGlobals();
     });
+
+    it('weather explains when wttr.in cannot be reached', async () => {
+      global.fetch = vi.fn().mockRejectedValue(new Error('offline'));
+
+      expect(await commands.weather(['Brussels'])).toBe('Could not reach wttr.in. Try again in a moment.');
+    });
   });
 
   describe('banner', () => {
