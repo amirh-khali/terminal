@@ -7,11 +7,11 @@ const COW = `
                 ||----w |
                 ||     ||`;
 
-const wrap = (text: string): string[] =>
+const wrap = (text: string, max: number): string[] =>
   text.split(/\s+/).reduce<string[]>((lines, word) => {
     const last = lines[lines.length - 1];
 
-    if (last !== undefined && `${last} ${word}`.length <= WIDTH) {
+    if (last !== undefined && `${last} ${word}`.length <= max) {
       lines[lines.length - 1] = `${last} ${word}`;
     } else {
       lines.push(word);
@@ -20,8 +20,8 @@ const wrap = (text: string): string[] =>
     return lines;
   }, []);
 
-export const cowsay = (text: string): string => {
-  const lines = wrap(text.trim() || 'Moo.');
+export const cowsay = (text: string, max = WIDTH): string => {
+  const lines = wrap(text.trim() || 'Moo.', max);
   const width = Math.max(...lines.map((line) => line.length));
   const border = (left: string, right: string, line: string) => `${left} ${line.padEnd(width)} ${right}`;
   const bubble =

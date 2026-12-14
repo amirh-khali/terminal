@@ -1,30 +1,17 @@
 <script lang="ts">
-  import Ps1 from './components/Ps1.svelte';
-  import Input from './components/Input.svelte';
-  import History from './components/History.svelte';
-  import Trex from './components/Trex.svelte';
-  import { playingTrex } from './stores/trex';
-  import { theme } from './stores/theme';
-  import config from '../config.json';
+  import Site from './components/site/Site.svelte';
+  import FullTerminal from './components/FullTerminal.svelte';
+  import { view } from './stores/site';
+  import { startRouter } from './utils/navigation';
+
+  startRouter();
 </script>
 
-<main
-  class="h-full rounded-md p-4 overflow-auto text-xs sm:text-sm md:text-base"
-  class:border-2={config.border}
-  style={`background-color: ${$theme.background}; color: ${$theme.foreground}; border-color: ${$theme.green};`}
->
-  {#if $playingTrex}
-    <Trex />
-  {/if}
+<!-- The homepage stays mounted under the full terminal, so its scroll position survives the round trip. -->
+<div inert={$view === 'terminal' || undefined} aria-hidden={$view === 'terminal' || undefined}>
+  <Site />
+</div>
 
-  <!-- Hidden, not unmounted, so history, prompt and scroll come back exactly as they were. -->
-  <div class:hidden={$playingTrex}>
-    <History />
-
-    <div class="flex flex-col md:flex-row">
-      <Ps1 />
-
-      <Input />
-    </div>
-  </div>
-</main>
+{#if $view === 'terminal'}
+  <FullTerminal />
+{/if}

@@ -1,4 +1,5 @@
 import packageJson from '../../package.json';
+import resume from '../../resume.json';
 import type { Theme } from '../interfaces/theme';
 
 type Platform = 'Unknown' | 'Windows' | 'MacOS' | 'Linux';
@@ -116,10 +117,10 @@ export const neofetch = (theme: Theme): string => {
     ['Version', packageJson.version],
     ['Repo', `<a href="${packageJson.repository.url}" target="_blank">${packageJson.repository.url}</a>`],
     ['Uptime', since(loadedAt)],
-    ['Author', `${packageJson.author.name} (${packageJson.author.email})`]
+    ['Author', `${resume.basics.name} (${resume.basics.email})`]
   ]
     .map(([label, value]) => `<span style="color: ${color}">${label}</span>: ${value}`)
     .join('\n');
 
-  return `<table><tr><td class="hidden sm:table-cell align-middle pr-4" style="color: ${color}">${ART[platform]}</td><td class="align-middle">${info}</td></tr></table>`;
+  return `<table><tr><td class="nf-logo hidden sm:table-cell align-middle pr-4" style="color: ${color}">${ART[platform]}</td><td class="align-middle">${info}</td></tr></table>`;
 };

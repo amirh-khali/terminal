@@ -1,14 +1,111 @@
 {
-  "name": "Amirhossein Ahmadi",
-  "title": "Software Engineer",
-  "resumeUrl": "https://amirh-khali.github.io/resume.json",
-  "resumePageUrl": "https://amirh-khali.github.io/resume.html",
-  "social": {
-    "instagram": "khaaliofficial",
-    "github": "AmirH-KHALI",
-    "linkedin": "dloneswordsman",
-    "telegram": "DLoneSwordsman"
-  },
+  "resumeUrl": "resume.json",
+  "resumePageUrl": "resume.html",
   "theme": "amirh",
-  "border": true
+  "border": true,
+  "site": {
+    "owner": "Amirhossein",
+    "lead": "Software engineer who gets a kick out of untangling hard problems and building systems that don't exist yet. These days, my pair programmer is an AI agent.",
+    "socials": [
+      "GitHub",
+      "LinkedIn",
+      "Telegram",
+      "Codeforces"
+    ],
+    "contact": {
+      "title": "Looking for a software engineer?",
+      "text": "I reply within a day or two."
+    },
+    "themes": {
+      "light": "AmirHLight",
+      "dark": "AmirH"
+    },
+    "highlights": [
+      {
+        "icon": "server",
+        "title": "5+ years",
+        "text": "building software"
+      },
+      {
+        "icon": "medal",
+        "title": "INOI medalist",
+        "text": "national informatics olympiad"
+      },
+      {
+        "icon": "sparkles",
+        "title": "AI-native",
+        "text": "ships with Claude Code nowadays"
+      },
+      {
+        "icon": "graduation-cap",
+        "title": "B.S. IUST",
+        "text": "computer engineering"
+      }
+    ],
+    "intro": [
+      {
+        "command": "whoami",
+        "output": "Amirhossein"
+      },
+      {
+        "command": "uptime"
+      },
+      {
+        "command": "git status"
+      },
+      {
+        "command": "logout",
+        "output": "Amirhossein logged out. Hi, guest! Type a command or tap one below."
+      }
+    ],
+    "chips": [
+      {
+        "label": "Experience",
+        "command": "git log --oneline"
+      },
+      {
+        "label": "Right now",
+        "command": "git status"
+      },
+      {
+        "label": "Resume",
+        "command": "resume"
+      },
+      {
+        "label": "All commands",
+        "command": "help"
+      }
+    ],
+    "miniCommands": [
+      "help",
+      "whoami",
+      "date",
+      "echo",
+      "email",
+      "resume",
+      "github",
+      "linkedin",
+      "telegram",
+      "instagram",
+      "uptime",
+      "git",
+      "projects",
+      "calc",
+      "convert",
+      "clear",
+      "cls",
+      "fuck",
+      "vim",
+      "emacs",
+      "repo",
+      "home",
+      "theme",
+      "neofetch",
+      "cowsay",
+      "weather",
+      "banner",
+      "koobs",
+      "matrix"
+    ]
+  }
 }

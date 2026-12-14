@@ -5,10 +5,10 @@
   import Ps1 from './Ps1.svelte';
 </script>
 
-{#each $history as { command, outputs, html, cancelled }}
+{#each $history as { command, outputs, html, cancelled, user }}
   <div style={`color: ${$theme.foreground}`}>
     <div class="flex flex-col md:flex-row">
-      <Ps1 />
+      <Ps1 user={user ?? 'guest'} />
 
       <div class="flex">
         <p class="visible md:hidden">❯</p>

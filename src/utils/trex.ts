@@ -1,3 +1,5 @@
+import { load, save } from './storage';
+
 const W = 600;
 const H = 160;
 const GROUND_Y = 136;
@@ -174,7 +176,7 @@ export const startTrex = (
     }
   };
 
-  let hi = Number(localStorage.getItem(HI_KEY)) || 0;
+  let hi = Number(load(HI_KEY, 0)) || 0;
   let state: 'waiting' | 'running' | 'over' = 'waiting';
   let overAt = 0;
   let speed = START_SPEED;
@@ -296,7 +298,7 @@ export const startTrex = (
       beep(140, 0.3, 'sawtooth');
       if (score > hi) {
         hi = score;
-        localStorage.setItem(HI_KEY, String(hi));
+        save(HI_KEY, hi);
       }
     }
   };

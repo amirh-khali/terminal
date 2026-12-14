@@ -1,4 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import resume from '../../resume.json';
+import config from '../../config.json';
+import { get } from 'svelte/store';
+import { siteUrl } from '../../src/utils/url';
+import { view } from '../../src/stores/site';
 import { commands } from '../../src/utils/commands';
 import { history } from '../../src/stores/history';
 import { theme } from '../../src/stores/theme';
@@ -129,11 +134,11 @@ describe('commands', () => {
 
   describe('personal links', () => {
     it.each([
-      ['resume', 'https://amirh-khali.github.io/resume.html'],
-      ['github', 'https://github.com/AmirH-KHALI/'],
-      ['instagram', 'https://www.instagram.com/khaaliofficial/'],
-      ['linkedin', 'https://www.linkedin.com/in/dloneswordsman/'],
-      ['telegram', 'https://t.me/DLoneSwordsman/'],
+      ['resume', siteUrl(config.resumePageUrl)],
+      ...['GitHub', 'Instagram', 'LinkedIn', 'Telegram'].map((network) => [
+        network.toLowerCase(),
+        resume.basics.profiles.find((p) => p.network === network)!.url
+      ]),
       ['koobs', 'https://youtu.be/yiLXNmPcEzw'],
     ])('%s should open %s', (name, url) => {
       const mockOpen = vi.fn();
@@ -144,15 +149,14 @@ describe('commands', () => {
       expect(mockOpen).toHaveBeenCalledWith(url, '_blank');
     });
 
-    it('home should redirect to the author url', () => {
+    it('home should go back to the homepage', () => {
       vi.useFakeTimers();
-      const replace = vi.fn();
-      vi.stubGlobal('location', { hostname: 'test-host', replace });
+      view.set('terminal');
 
-      expect(commands.home([])).toContain('Redirecting');
+      expect(commands.home([])).toBe('Going back to the home page...');
       vi.runAllTimers();
 
-      expect(replace).toHaveBeenCalledWith('https://amirh-khali.github.io');
+      expect(get(view)).toBe('home');
       vi.useRealTimers();
     });
   });
@@ -212,7 +216,7 @@ describe('commands', () => {
       const result = commands.neofetch([]) as string;
 
       expect(result).toContain('hidden sm:table-cell');
-      expect(result).toContain('Author</span>: AmirHossein Ahmadi (amirh.khali@gmail.com)');
+      expect(result).toContain(`Author</span>: ${resume.basics.name} (${resume.basics.email})`);
     });
   });
 

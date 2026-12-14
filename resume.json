@@ -1,0 +1,141 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json",
+  "basics": {
+    "name": "Amirhossein Ahmadi",
+    "label": "Software Engineer",
+    "email": "amirh.khali@gmail.com",
+    "url": "https://amirh-khali.github.io",
+    "image": "images/profile.jpg",
+    "summary": "Software Engineer with 5+ years of experience in backend development, now powered by Claude Code. I enjoy solving complex problems and building innovative systems.\n\nAlways excited to explore new ideas and opportunities — if you think we could collaborate, let’s connect!",
+    "profiles": [
+      { "network": "GitHub", "username": "AmirH-KHALI", "url": "https://github.com/AmirH-KHALI" },
+      { "network": "LinkedIn", "username": "dloneswordsman", "url": "https://www.linkedin.com/in/dloneswordsman" },
+      { "network": "Codeforces", "username": "irtTbow", "url": "https://codeforces.com/profile/irtTbow" },
+      { "network": "Telegram", "username": "DLoneSwordsman", "url": "https://t.me/DLoneSwordsman/" },
+      { "network": "Instagram", "username": "khaaliofficial", "url": "https://www.instagram.com/khaaliofficial/" }
+    ]
+  },
+  "work": [
+    {
+      "name": "Metrix",
+      "url": "https://metrix.ir",
+      "image": "logos/metrix.ir.png",
+      "position": "Senior Software Engineer",
+      "summary": "Keeps the customer-journey engine correct at scale, simplified 3 services into one, and brought AI agents into the team's daily work.",
+      "description": "[Tapsell](https://tapsell.com/en/) Group; a [Cafe Bazaar](https://cafebazaar.ir/?l=en) team since mid-2026",
+      "startDate": "2025-02",
+      "highlights": [
+        "Reworked the Kafka-driven customer-journey engine for **concurrency correctness**: per-user event ordering, sequential state transitions and recovery of stuck users.",
+        "Unified 3 automation microservices into a **modular monolith** with a flexible deployment strategy that suits a small team, **doubling development velocity**.",
+        "Upgraded 20+ Kotlin microservices to **Spring Boot 4 and Java 25** (Jakarta, Jackson 3 migrations).",
+        "Use **AI agents (Claude Code)** to plan work, create GitLab issues and Jira tickets for cross-repo MRs and review them, with guardrails that keep secrets away from agents.",
+        "Built **Metrix Agent**, a Q&A Telegram assistant that explains product flows from the codebase; an **MCP server** for the Metrix dashboard; and **Argus**, a scheduled bot that monitors Prometheus, Kubernetes and more, and alerts on failures.",
+        "Created **analytics dashboards** in Kibana on Elasticsearch data, so product and business teams could track user acquisition and app activity across channels.",
+        "Also served as **team lead** for 4 engineers, reviewing most changes and planning sprints."
+      ],
+      "keywords": ["Kotlin", "Spring Boot", "Kafka", "MongoDB", "Elasticsearch", "Kubernetes", "Claude Code", "MCP"]
+    },
+    {
+      "name": "Metrix",
+      "url": "https://metrix.ir",
+      "image": "logos/metrix.ir.png",
+      "position": "Software Engineer",
+      "summary": "Built Metrix's customer-journey engine: marketing messages to millions of users every day.",
+      "description": "[Tapsell](https://tapsell.com/en/) Group",
+      "startDate": "2023-02",
+      "endDate": "2025-02",
+      "highlights": [
+        "Built Metrix's **customer-journey engine**, letting marketers automate event-driven, multi-step user flows across messaging channels.",
+        "Developed the **marketing automation** microservices around it on Kotlin, Spring Boot, MongoDB and Elasticsearch, connected via Kafka and sending **6M+ messages a day**.",
+        "Cut delivery time for **10M+ messages** from hours to under an hour via batching and Redis caching.",
+        "Improved reliability and observability with Grafana, Kibana and end-to-end load tests."
+      ],
+      "keywords": ["Kotlin", "Spring Boot", "Kafka", "MongoDB", "Elasticsearch", "Redis"]
+    },
+    {
+      "name": "Pinket",
+      "url": "https://pinket.com",
+      "image": "logos/pinket.com.png",
+      "position": "Back-End Developer",
+      "summary": "Synced shelf inventory for 5 retail chains and built the shopper app's live availability features.",
+      "startDate": "2020-08",
+      "endDate": "2021-11",
+      "highlights": [
+        "Contributed to retail inventory sync (5 chains, Spring Boot) and shelf-availability forecasting.",
+        "Built features for the shopper Android app to enable real-time shelf availability reporting."
+      ],
+      "keywords": ["Spring Boot", "Java", "PostgreSQL", "Android"]
+    }
+  ],
+  "education": [
+    {
+      "institution": "Iran University of Science and Technology (IUST)",
+      "area": "Computer Engineering",
+      "studyType": "B.S.",
+      "startDate": "2018-09",
+      "endDate": "2023-09",
+      "score": "3.38 / 4",
+      "highlights": [
+        "Ranked 4th among Iran universities based on QS ranking",
+        "GPA - Last two years [via 60 credits]: 3.85 (17.98 / 20)",
+        "GPA - Overall [via 143 credits]: 3.38 (16.56 / 20)",
+        "Final Thesis: Data collection and automatic labeling for dense video captioning models"
+      ],
+      "teaching": [
+        "Teaching Assistant of \"Algorithm Design\", Dr. Marzieh Malekimajd, Feb 2023 – Jun 2023",
+        "Teaching Assistant of \"Programming Basics\", Dr. Mehrdad Ashtiani, Feb 2023 – Jun 2023",
+        "Teaching Assistant of \"Deep Learning\", Dr. Marzieh Davoodabadi, Sep 2022 – Jan 2023",
+        "Teaching Assistant of \"Competitive Programming\", Dr. Sauleh Etemadi, Sep 2022 – Jan 2023",
+        "\"Software Engineering\" Mentorship, Dr. Minaei, Feb 2022 – Jun 2022",
+        "Teaching Assistant of \"Algorithm Design\", Dr. Marzieh Malekimajd, Feb 2021 – Jun 2021",
+        "\"Analysis and Design of Systems\" Mentorship, Dr. Mehrdad Ashtiani, Feb 2021 – Jun 2021",
+        "Teaching Assistant of \"Discrete Math\", Dr. Reza Entezari, Feb 2020 – Jun 2020",
+        "Teaching Assistant of \"Programming Basics\", Dr. Reza Entezari, Sep 2019 – Jan 2020"
+      ]
+    },
+    {
+      "institution": "Salam High School",
+      "area": "Mathematics and Physics Discipline",
+      "studyType": "Diploma",
+      "startDate": "2014",
+      "endDate": "2018",
+      "highlights": ["GPA: 4/4"]
+    }
+  ],
+  "awards": [
+    { "title": "5-Day Gen AI Intensive Course", "awarder": "Google", "date": "2025-04", "icon": "book-open-check", "url": "https://www.kaggle.com/certification/badges/amirhahmadi/96" },
+    { "title": "11th Place", "awarder": "ICPC Regional Competitions (Tehran Site)", "date": "2019-12", "icon": "trophy", "url": "https://icpc.sharif.ir/2019/scoreboard/" },
+    { "title": "2nd Place", "awarder": "Chillin Wars AI Competition (IUST)", "date": "2019-02", "icon": "award" },
+    { "title": "Bronze Medal", "awarder": "Iranian National Olympiad in Informatics (INOI)", "date": "2017-09", "icon": "medal", "url": "https://opedia.ir/about/medalists/1396" }
+  ],
+  "skills": [
+    { "name": "Programming & Frameworks", "level": "85", "keywords": ["Kotlin", "Java (Spring Boot)", "Python (Django, DRF)"] },
+    { "name": "Messaging and Databases", "level": "80", "keywords": ["Apache Kafka", "Redis", "MongoDB", "PostgreSQL", "Cassandra", "Elasticsearch"] },
+    { "name": "Infrastructure & Observability", "level": "75", "keywords": ["Kubernetes", "Docker", "Argo CD", "Prometheus", "Grafana", "Kibana"] },
+    { "name": "AI Tooling", "level": "85", "keywords": ["Claude Code", "MCP"] }
+  ],
+  "languages": [
+    { "language": "Persian (Farsi)", "fluency": "Native" },
+    { "language": "English", "fluency": "IELTS 7" }
+  ],
+  "projects": [
+    {
+      "name": "MHQ",
+      "url": "https://github.com/mhq-dev",
+      "image": "images/mhq.jpg",
+      "startDate": "2021-02",
+      "endDate": "2021-06",
+      "description": "Designed the backend of a Postman + Zapier-style platform (**Django REST**, **PostgreSQL**) for chaining API requests into scheduled, conditional workflows using **Celery**. Set up **CI/CD** with GitHub Actions and Docker for automated testing and deployment.",
+      "keywords": ["python", "django-rest-framework", "postgresql", "celery", "docker", "github-actions"]
+    },
+    {
+      "name": "TalkZone",
+      "url": "https://github.com/twenty-three-nineteen",
+      "image": "images/2319.jpg",
+      "startDate": "2020-09",
+      "endDate": "2021-01",
+      "description": "Developed the backend of a text-first, Tinder-style app that matches users by interests. Implemented real-time one-to-one and group chat with **Django Channels**, **WebSockets** and **Redis**.",
+      "keywords": ["python", "django-rest-framework", "django-channels", "redis", "postgresql"]
+    }
+  ]
+}

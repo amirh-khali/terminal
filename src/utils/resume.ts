@@ -1,5 +1,6 @@
 import config from '../../config.json';
 import type { Resume } from '../interfaces/resume';
+import { siteUrl } from './url';
 
 let cache: Promise<Resume> | null = null;
 
@@ -18,7 +19,7 @@ const loadResume = async (): Promise<Resume> => {
 
   if (url) {
     try {
-      return await fetchResume(url);
+      return await fetchResume(siteUrl(url));
     } catch (error) {
       console.error(error);
     }

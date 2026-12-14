@@ -3,4 +3,6 @@ export interface Command {
   outputs: string[];
   html?: boolean;
   cancelled?: boolean;
+  // Set when someone other than the guest typed the line (the homepage intro).
+  user?: string;
 }

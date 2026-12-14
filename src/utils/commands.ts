@@ -1,4 +1,5 @@
 import packageJson from "../../package.json";
+import resume from "../../resume.json";
 import config from "../../config.json";
 import themes from "../../themes.json";
 import { get } from "svelte/store";
@@ -12,6 +13,24 @@ import { git } from "./git";
 import { getResume } from "./resume";
 import { openMatrix } from "./matrix";
 import { playingTrex } from "../stores/trex";
+import { siteUrl } from "./url";
+import { navigate } from "./navigation";
+import { commandWindow, pageTheme } from "../stores/site";
+
+const { basics } = resume;
+const profileUrl = (network: string) => basics.profiles.find((p) => p.network === network)?.url;
+const openProfile = (network: string) => {
+  const url = profileUrl(network);
+
+  return url ? openUrl(url, network.toLowerCase()) : `No ${network} profile in resume.json.`;
+};
+
+// The "load" is the current job's first three keywords.
+const load = (work: { startDate: string; keywords?: string[] }[]) => {
+  const latest = [...work].sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
+
+  return (latest?.keywords ?? []).slice(0, 3).map((k, i) => `${k} ${[0.92, 0.88, 0.75][i]}`).join(", ");
+};
 
 export const htmlCommands = ["neofetch", "projects", "git"];
 
@@ -95,7 +114,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
           return `Theme '${selectedTheme}' not found. Try 'theme ls' to see all available themes.`;
         }
 
-        theme.set(t);
+        pageTheme.set(t);
 
         return `Theme set to ${selectedTheme}`;
       }
@@ -117,14 +136,15 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
   },
   cls: () => commands.clear([]),
   email: () => {
-    window.open(`mailto:${packageJson.author.email}`);
+    window.open(`mailto:${basics.email}`);
 
-    return `Opening mailto:${packageJson.author.email}...`;
+    return `Opening mailto:${basics.email}...`;
   },
-  resume: () => openUrl(config.resumePageUrl, "resume"),
+  resume: () => openUrl(siteUrl(config.resumePageUrl), "resume"),
   projects: async () => {
     try {
-      const response = await fetch(`https://api.github.com/users/${config.social.github}/repos?per_page=100`);
+      const user = basics.profiles.find((p) => p.network === "GitHub")?.username;
+      const response = await fetch(`https://api.github.com/users/${user}/repos?per_page=100`);
       const repos: { name: string; html_url: string; fork: boolean }[] = await response.json();
 
       return repos
@@ -137,14 +157,14 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
       return "Could not load projects from GitHub.";
     }
   },
-  github: () => openUrl(`https://github.com/${config.social.github}/`, "github"),
-  instagram: () => openUrl(`https://www.instagram.com/${config.social.instagram}/`, "instagram"),
-  linkedin: () => openUrl(`https://www.linkedin.com/in/${config.social.linkedin}/`, "linkedin"),
-  telegram: () => openUrl(`https://t.me/${config.social.telegram}/`, "telegram"),
+  github: () => openProfile("GitHub"),
+  instagram: () => openProfile("Instagram"),
+  linkedin: () => openProfile("LinkedIn"),
+  telegram: () => openProfile("Telegram"),
   home: () => {
-    setTimeout(() => window.location.replace(packageJson.author.url), 1000);
+    setTimeout(() => navigate("home"), 400);
 
-    return "Redirecting to the home page...";
+    return "Going back to the home page...";
   },
   koobs: () => {
     window.open("https://youtu.be/yiLXNmPcEzw", "_blank");
@@ -153,17 +173,20 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
   },
   neofetch: () => neofetch(get(theme)),
   cowsay: async (args: string[]) => {
+    // The homepage window is about 40 columns on a phone; a narrower bubble keeps the cow in one piece.
+    const say = (text: string) => cowsay(text, get(commandWindow) ? 26 : undefined);
+
     if (args.length > 0) {
-      return cowsay(args.join(" "));
+      return say(args.join(" "));
     }
 
     try {
       const response = await fetch("https://api.quotable.io/random");
       const { content, author } = await response.json();
 
-      return cowsay(`“${content}” — ${author}`);
+      return say(`“${content}” — ${author}`);
     } catch {
-      return cowsay("Talk is cheap. Show me the code. — Linus Torvalds");
+      return say("Talk is cheap. Show me the code. — Linus Torvalds");
     }
   },
   weather: async (args: string[]) => {
@@ -171,6 +194,11 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
 
     if (!city) {
       return "Usage: weather [city]. Example: weather Brussels";
+    }
+
+    // The full report is ~125 columns; the homepage window gets wttr.in's one-line summary.
+    if (get(commandWindow)) {
+      return (await fetch(`https://wttr.in/${city}?format=4&A`)).text();
     }
 
     const currentOnly = window.innerWidth < 640 ? "0" : "";
@@ -189,7 +217,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
       const companies = new Set(work.map((job) => job.name)).size;
       const started = new Date(year, month - 1).toLocaleString("en", { month: "short", year: "numeric" });
 
-      return ` ${now.toTimeString().slice(0, 8)} up ${Math.floor(months / 12)} years, ${months % 12} months since first commit at ${first.name} (${started}), ${companies} companies, load average: Kotlin 0.92, Kafka 0.88, Kubernetes 0.75`;
+      return ` ${now.toTimeString().slice(0, 8)} up ${Math.floor(months / 12)} years, ${months % 12} months since first commit at ${first.name} (${started}), ${companies} companies, load average: ${load(work)}`;
     } catch (error) {
       console.error(error);
 
@@ -198,7 +226,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
   },
   fuck: () => "No previous command to fix.",
   matrix: () => {
-    openMatrix(get(theme), packageJson.author.name);
+    openMatrix(get(theme), basics.name);
 
     return "Wake up, Neo...";
   },
@@ -217,7 +245,7 @@ export const commands: Record<string, (args: string[]) => Promise<string> | stri
 
 - Who am I?
 
-This is ${config.name}. A ${config.title}.👨‍💻
+This is ${basics.name}. A ${basics.label}.👨‍💻
 Nice to meet you!
 
 - How to work with this terminal?
